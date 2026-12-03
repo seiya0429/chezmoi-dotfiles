@@ -40,20 +40,31 @@ Cursor の skills（ユーザー作成の `~/.cursor/skills/` と Cursor 同梱�
 
 ### SSH鍵の設定
 
-1PasswordのSSH鍵を使うための設定追加
-SSHエージェントを1Passwordアプリから確認して追加する
+`~/.ssh/config` は chezmoi テンプレート `private_dot_ssh/private_config.tmpl` で管理する（`~/.ssh` は 0700、`~/.ssh/config` は 0600）。手で編集せず、テンプレートを変更して `chezmoi apply` する。
 
-下記が追加されていることを確認
+- 分岐条件は `.chezmoi.hostname`
+  - Mac mini（`seiyaMac-mini`）: `github.com` だけ 1Password SSH agent を使わず、専用鍵 `~/.ssh/id_ed25519_macmini` と macOS キーチェーンを使う
+  - それ以外のホスト（MacBook Pro など）と Mac mini の `github.com` 以外: 1Password SSH agent（`Host *`）を使う
+- 秘密鍵は chezmoi で管理しない（`known_hosts` なども管理外）
+- 1Password アプリの設定から SSH エージェントを有効化しておく
+
+#### Mac mini 初回セットアップ
+
+`chezmoi apply` の後に実施する。
 
 ```bash
-cat ~/.ssh/config
+ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_macmini -C "seiyaMac-mini"
+ssh-add --apple-use-keychain ~/.ssh/id_ed25519_macmini
+op plugin clear gh --all
+unalias gh 2>/dev/null   # ~/.config/op/plugins.sh の gh 行（または source 行）も削除
+gh auth login -h github.com -p ssh   # 鍵の選択で id_ed25519_macmini.pub を選ぶ
+ssh -T git@github.com
 ```
 
-例:
+公開鍵を手動で登録する場合は、GitHub の Settings > SSH and GPG keys から登録するか、次を実行する。
 
-```
-Host *
-	IdentityAgent "~/Library/Group Containers/XXXXXXX.com.1password/t/agent.sock"
+```bash
+gh ssh-key add ~/.ssh/id_ed25519_macmini.pub --title "Mac mini"
 ```
 
 ### MacOSの設定手動変更

@@ -1,0 +1,16 @@
+{{- /* ~/.ssh/config: ホスト名で分岐。SSH は先勝ちなので Host github.com を Host * より前に置く */ -}}
+{{- if eq .chezmoi.hostname "seiyaMac-mini" -}}
+# Mac mini: github.com だけ 1Password agent をバイパスし、専用鍵 + macOS キーチェーンを使う
+Host github.com
+	HostName github.com
+	User git
+	IdentityAgent none
+	IdentityFile ~/.ssh/id_ed25519_macmini
+	IdentitiesOnly yes
+	UseKeychain yes
+	AddKeysToAgent yes
+
+{{ end -}}
+# 共通: 1Password SSH agent
+Host *
+	IdentityAgent "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"

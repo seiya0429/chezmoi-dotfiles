@@ -40,31 +40,30 @@ Cursor の skills（ユーザー作成の `~/.cursor/skills/` と Cursor 同梱�
 
 ### SSH鍵の設定
 
-`~/.ssh/config` は chezmoi テンプレート `private_dot_ssh/private_config.tmpl` で管理する（`~/.ssh` は 0700、`~/.ssh/config` は 0600）。手で編集せず、テンプレートを変更して `chezmoi apply` する。
+`~/.ssh/config` は `private_dot_ssh/private_config` で管理する（`~/.ssh` は 0700、`~/.ssh/config` は 0600）。手で編集せず、ソースを変更して `chezmoi apply` する。
 
-- 分岐条件は `.chezmoi.hostname`
-  - Mac mini（`seiyaMac-mini`）: `github.com` だけ 1Password SSH agent を使わず、専用鍵 `~/.ssh/id_ed25519_macmini` と macOS キーチェーンを使う
-  - それ以外のホスト（MacBook Pro など）と Mac mini の `github.com` 以外: 1Password SSH agent（`Host *`）を使う
+- Mac mini と MacBook Pro で同じ設定を使う（ホスト名による分岐はしない）
+- 1Password SSH エージェントは使わず、macOS 標準の ssh-agent とキーチェーンを使う
+- `github.com` には `~/.ssh/id_ed25519` を使う。鍵は Mac ごとに別々に作るが、ファイル名は揃える
 - 秘密鍵は chezmoi で管理しない（`known_hosts` なども管理外）
-- 1Password アプリの設定から SSH エージェントを有効化しておく
 
-#### Mac mini 初回セットアップ
+#### 初回セットアップ（各 Mac で実施）
 
 `chezmoi apply` の後に実施する。
 
 ```bash
-ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_macmini -C "seiyaMac-mini"
-ssh-add --apple-use-keychain ~/.ssh/id_ed25519_macmini
+ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519
+ssh-add --apple-use-keychain ~/.ssh/id_ed25519
 op plugin clear gh --all
-unalias gh 2>/dev/null   # ~/.config/op/plugins.sh の gh 行（または source 行）も削除
-gh auth login -h github.com -p ssh   # 鍵の選択で id_ed25519_macmini.pub を選ぶ
+unalias gh 2>/dev/null   # ~/.config/op/plugins.sh の gh 行（または source 行）も削除する
+gh auth login -h github.com -p ssh   # 公開鍵の選択で ~/.ssh/id_ed25519.pub を選ぶと GitHub に登録される
 ssh -T git@github.com
 ```
 
-公開鍵を手動で登録する場合は、GitHub の Settings > SSH and GPG keys から登録するか、次を実行する。
+`gh auth login` で公開鍵を登録しなかった場合は、GitHub の Settings > SSH and GPG keys から登録するか、ログイン後に次を実行する。
 
 ```bash
-gh ssh-key add ~/.ssh/id_ed25519_macmini.pub --title "Mac mini"
+gh ssh-key add ~/.ssh/id_ed25519.pub --title "$(scutil --get ComputerName)"
 ```
 
 ### MacOSの設定手動変更

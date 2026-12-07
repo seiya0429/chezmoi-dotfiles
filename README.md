@@ -32,6 +32,20 @@ skill を追加・更新したら `chezmoi apply` で反映します。両方に
 
 Cursor の skills（ユーザー作成の `~/.cursor/skills/` と Cursor 同梱の `~/.cursor/skills-cursor/`）は **このリポジトリでは管理しません**。Cursor 側の更新・同期に任せ、chezmoi ソースにも置かないでください。
 
+## エージェント共通の開発ループ（LOOP.md）
+
+開発ループの手順は `dot_config/agent-harness/LOOP.md`（反映先 `~/.config/agent-harness/LOOP.md`）にまとめています。このパスは他リポジトリの AGENTS.md からも参照しているので変えないでください。共有スキル置き場として `~/.config/agent-harness/skills/` も作ります（中身は `.keep` だけ）。
+
+| ツール | 読み込み方 |
+|--------|------------|
+| Claude Code | `dot_claude/CLAUDE.md` の末尾の `@~/.config/agent-harness/LOOP.md` で import |
+| Codex | `dot_codex/AGENTS.md.tmpl` が LOOP.md を `include` して `~/.codex/AGENTS.md` を生成（Codex には import がないため） |
+| Antigravity（T3） | `run_onchange_after_link-antigravity-agents.sh.tmpl` が `~/.t3/userdata/providers/antigravity/*/config/AGENTS.md` を LOOP.md へのシンボリックリンクにする |
+
+- LOOP.md を変えるとスクリプト内のハッシュが変わり、次の `chezmoi apply` / `chezmoi update` で Antigravity のリンクが張り直されます。普通のファイルがあれば `AGENTS.md.bak.<日時>` に退避します。
+- Antigravity の config フォルダが後から増えたときは、LOOP.md を変えるまでスクリプトが再実行されません。その場合は `chezmoi execute-template < "$(chezmoi source-path)/run_onchange_after_link-antigravity-agents.sh.tmpl" | bash` で手動実行してください。
+- **MacBook Pro など、すでに `~/.codex/AGENTS.md` がある Mac では**、`chezmoi apply` で中身が置き換わります。先に `chezmoi diff ~/.codex/AGENTS.md` で差分を確認し、残したい指示は `dot_codex/AGENTS.md.tmpl` の `include` より上に移してください。
+
 ## 手動での設定
 
 ### Karabiner-Elements

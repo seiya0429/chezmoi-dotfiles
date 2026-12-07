@@ -28,7 +28,8 @@ for config_dir in "$HOME"/.t3/userdata/providers/antigravity/*/config/; do
 	dest="${config_dir%/}/AGENTS.md"
 
 	if [ -L "$dest" ]; then
-		if [ "$(readlink "$dest")" = "$loop_file" ]; then
+		# 相対パスのリンクでも、同じファイルを指していればそのままにする
+		if [ "$dest" -ef "$loop_file" ]; then
 			continue
 		fi
 		echo "agent-harness: 張り直し $dest (旧リンク先: $(readlink "$dest"))"
@@ -37,7 +38,13 @@ for config_dir in "$HOME"/.t3/userdata/providers/antigravity/*/config/; do
 		echo "agent-harness: $dest はディレクトリのためスキップ" >&2
 		continue
 	elif [ -e "$dest" ]; then
+		# 同じ秒に再実行されても前の退避を上書きしないよう、既存なら連番を付ける
 		backup="$dest.bak.$timestamp"
+		n=1
+		while [ -e "$backup" ] || [ -L "$backup" ]; do
+			backup="$dest.bak.$timestamp.$n"
+			n=$((n + 1))
+		done
 		mv "$dest" "$backup"
 		echo "agent-harness: 退避 $dest -> $backup"
 	fi

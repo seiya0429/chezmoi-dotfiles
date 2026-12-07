@@ -6,6 +6,8 @@
 2. PR を作成し、PR 監視（`watch_pull_request`）をオンにする。
    `watch_pull_request` が使えない環境（T3 外の Claude Code / Codex など）では、
    `gh pr checks` や `gh pr view --comments` など使える手段で CI とレビューを確認する。
+   差分の行に付いたレビューコメント（インライン指摘）は `gh pr view --comments` では取れないので、
+   `gh api --paginate repos/OWNER/REPO/pulls/NUMBER/comments` などで確認する。
 3. CI を確認し、パスするまで修正・push を繰り返す。
 4. CI がパスしたらレビュー指摘を確認し、妥当な指摘だけ修正・push する。
    その後も CI を再確認する（3 に戻る）。
@@ -32,6 +34,7 @@
 | 要件定義・設計 | Gemini 4 Neon（Antigravity） |
 | 実装 | Claude Opus 5.5 |
 | コードレビュー | GPT-6.2 Astra（Codex） |
+| 文章（ドキュメント・README など） | Gemini 4 Neon |
 
 - コードレビューは、実装とは別系統のモデルが行う。
 

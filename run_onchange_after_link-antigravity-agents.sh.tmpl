@@ -7,9 +7,12 @@
 # - 別の先を指すリンクは張り直す
 # - 普通のファイルは <file>.bak.YYYYmmddHHMMSS に退避してから張る
 #
-# LOOP.md が変わるとこのスクリプトの中身（下のハッシュ）も変わり、
-# chezmoi apply / update で再実行される。
+# 次のどちらかが変わるとこのスクリプトの中身（下のハッシュ）も変わり、
+# 次の chezmoi apply / update で再実行される。
+# - LOOP.md の内容
+# - いまある Antigravity の config/ フォルダの一覧（T3 のプロファイルが後から増えた場合）
 # loop hash: {{ include "dot_config/agent-harness/LOOP.md" | sha256sum }}
+# profiles hash: {{ glob (joinPath .chezmoi.homeDir ".t3/userdata/providers/antigravity/*/config") | join " " | sha256sum }}
 set -euo pipefail
 
 loop_file="$HOME/.config/agent-harness/LOOP.md"

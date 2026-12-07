@@ -4,6 +4,8 @@
 
 1. 作業ブランチを切って実装し、push する。
 2. PR を作成し、PR 監視（`watch_pull_request`）をオンにする。
+   `watch_pull_request` が使えない環境（T3 外の Claude Code / Codex など）では、
+   `gh pr checks` や `gh pr view --comments` など使える手段で CI とレビューを確認する。
 3. CI を確認し、パスするまで修正・push を繰り返す。
 4. CI がパスしたらレビュー指摘を確認し、妥当な指摘だけ修正・push する。
    その後も CI を再確認する（3 に戻る）。

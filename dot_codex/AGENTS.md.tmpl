@@ -1,0 +1,7 @@
+{{- /*
+  ~/.codex/AGENTS.md
+  Codex には @import がないため、元の ~/.config/agent-harness/AGENTS.md と
+  そのリンク先（LOOP.md など）の中身をここに展開して埋め込む。
+  Antigravity の各 config/AGENTS.md もこのファイルへのシンボリックリンクにする。
+*/ -}}
+{{ includeTemplate "agent-harness-expanded.md" . -}}

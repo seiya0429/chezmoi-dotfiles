@@ -31,7 +31,7 @@
 
 | 役割 | モデル（実行環境） |
 | --- | --- |
-| 要件定義・設計 | Gemini 4 Neon（Antigravity） |
+| 要件定義・設計 | Claude Fable 5.2 |
 | 実装 | Claude Opus 5.5 |
 | コードレビュー | GPT-6.2 Astra（Codex） |
 | 文章（ドキュメント・README など） | Gemini 4 Neon |

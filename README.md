@@ -40,7 +40,7 @@ Claude Code / Codex / Antigravity のグローバル指示は、元の `dot_conf
 | --- | --- | --- |
 | `AGENTS.md` | `AGENTS.md` | 元のファイル。日本語の 1 行とリンクだけ |
 | `LOOP.md` | `LOOP.md` | 開発ループと開発体制。他リポジトリの AGENTS.md からも参照しているのでパスを変えない |
-| `skills/.keep` | `skills/` | 共有スキル置き場（いまは空） |
+| `skills/empty_dot_keep` | `skills/.keep` | 共有スキル置き場（いまは空。chezmoi は空ファイルを作らないので `empty_` を付けている） |
 
 | ツール | 読み込み方 |
 | --- | --- |
@@ -48,7 +48,7 @@ Claude Code / Codex / Antigravity のグローバル指示は、元の `dot_conf
 | Codex | `dot_codex/AGENTS.md.tmpl` が `.chezmoitemplates/agent-harness-expanded.md` を使い、元の AGENTS.md の `@` リンクの行をリンク先の中身に置き換えて `~/.codex/AGENTS.md` を生成する（Codex には import がないため） |
 | Antigravity（T3） | `run_onchange_after_link-antigravity-agents.sh.tmpl` が `~/.t3/userdata/providers/antigravity/*/config/AGENTS.md` を、展開済みの `~/.codex/AGENTS.md` へのシンボリックリンクにする |
 
-- 新しい md を足すときは `dot_config/agent-harness/` に置き、元の AGENTS.md に `@~/.config/agent-harness/<file>` の行を足します。Codex / Antigravity 向けの展開にも自動で入ります。`@` で始まる行でこの形でないものがあると、テンプレートの展開がエラーになります。
+- 新しい md を足すときは `dot_config/agent-harness/` の直下に置き（名前は英数字・`_`・`-` と `.md` だけ）、元の AGENTS.md に `@~/.config/agent-harness/<file>` の行を足します。Codex / Antigravity 向けの展開にも自動で入ります。`@` で始まる行でこの形でないものがあると、テンプレートの展開がエラーになります。
 - Antigravity のスクリプトには、展開結果と、いまある Antigravity の config フォルダ一覧のハッシュが入っています。指示を変えたときや T3 のプロファイルが後から増えたときは、次の `chezmoi apply` / `chezmoi update` で再実行されます。普通のファイルがあれば `AGENTS.md.bak.<日時>` に退避します（同じ名前があれば連番を付けます）。
 - すぐに張り直したいときは `chezmoi execute-template < "$(chezmoi source-path)/run_onchange_after_link-antigravity-agents.sh.tmpl" | bash` で手動実行できます。
 - **MacBook Pro など、すでに `~/.claude/CLAUDE.md` や `~/.codex/AGENTS.md` がある Mac では**、`chezmoi apply` で中身が置き換わります。先に `chezmoi diff ~/.claude/CLAUDE.md ~/.codex/AGENTS.md` で差分を確認し、残したい指示は `dot_config/agent-harness/` の md に移して元の AGENTS.md からリンクしてください。

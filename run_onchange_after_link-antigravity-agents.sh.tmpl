@@ -1,25 +1,27 @@
 #!/bin/bash
 # T3 の Antigravity プロバイダーの各 config/ に AGENTS.md を張り、
-# ~/.config/agent-harness/LOOP.md へのシンボリックリンクにする。
+# ~/.codex/AGENTS.md へのシンボリックリンクにする。
+# ~/.codex/AGENTS.md は、元の ~/.config/agent-harness/AGENTS.md と
+# そのリンク先（GUIDELINES.md, LOOP.md など）を展開したもの（dot_codex/AGENTS.md.tmpl）。
 #
 # - config/ フォルダが 1 つもなければ何もしない
-# - すでに LOOP.md を指すリンクならスキップ
+# - すでに ~/.codex/AGENTS.md と同じファイルを指すリンクならスキップ
 # - 別の先を指すリンクは張り直す
-# - 普通のファイルは <file>.bak.YYYYmmddHHMMSS に退避してから張る
+# - 普通のファイルは <file>.bak.YYYYmmddHHMMSS（あれば連番付き）に退避してから張る
 #
 # 次のどちらかが変わるとこのスクリプトの中身（下のハッシュ）も変わり、
 # 次の chezmoi apply / update で再実行される。
-# - LOOP.md の内容
+# - 元の AGENTS.md とそのリンク先の内容（展開結果のハッシュ）
 # - いまある Antigravity の config/ フォルダの一覧（T3 のプロファイルが後から増えた場合）
-# loop hash: {{ include "dot_config/agent-harness/LOOP.md" | sha256sum }}
+# instructions hash: {{ includeTemplate "agent-harness-expanded.md" . | sha256sum }}
 # profiles hash: {{ glob (joinPath .chezmoi.homeDir ".t3/userdata/providers/antigravity/*/config") | join " " | sha256sum }}
 set -euo pipefail
 
-loop_file="$HOME/.config/agent-harness/LOOP.md"
+target_file="$HOME/.codex/AGENTS.md"
 timestamp="$(date +%Y%m%d%H%M%S)"
 
-if [ ! -f "$loop_file" ]; then
-	echo "agent-harness: $loop_file がないためスキップ" >&2
+if [ ! -f "$target_file" ]; then
+	echo "agent-harness: $target_file がないためスキップ" >&2
 	exit 0
 fi
 
@@ -29,7 +31,7 @@ for config_dir in "$HOME"/.t3/userdata/providers/antigravity/*/config/; do
 
 	if [ -L "$dest" ]; then
 		# 相対パスのリンクでも、同じファイルを指していればそのままにする
-		if [ "$dest" -ef "$loop_file" ]; then
+		if [ "$dest" -ef "$target_file" ]; then
 			continue
 		fi
 		echo "agent-harness: 張り直し $dest (旧リンク先: $(readlink "$dest"))"
@@ -49,6 +51,6 @@ for config_dir in "$HOME"/.t3/userdata/providers/antigravity/*/config/; do
 		echo "agent-harness: 退避 $dest -> $backup"
 	fi
 
-	ln -s "$loop_file" "$dest"
-	echo "agent-harness: リンク $dest -> $loop_file"
+	ln -s "$target_file" "$dest"
+	echo "agent-harness: リンク $dest -> $target_file"
 done

@@ -32,19 +32,27 @@ skill を追加・更新したら `chezmoi apply` で反映します。両方に
 
 Cursor の skills（ユーザー作成の `~/.cursor/skills/` と Cursor 同梱の `~/.cursor/skills-cursor/`）は **このリポジトリでは管理しません**。Cursor 側の更新・同期に任せ、chezmoi ソースにも置かないでください。
 
-## エージェント共通の開発ループ（LOOP.md）
+## エージェント共通の指示（agent-harness）
 
-開発ループの手順は `dot_config/agent-harness/LOOP.md`（反映先 `~/.config/agent-harness/LOOP.md`）にまとめています。このパスは他リポジトリの AGENTS.md からも参照しているので変えないでください。共有スキル置き場として `~/.config/agent-harness/skills/` も作ります（中身は `.keep` だけ）。
+Claude Code / Codex / Antigravity のグローバル指示は、元の `dot_config/agent-harness/AGENTS.md`（反映先 `~/.config/agent-harness/AGENTS.md`）1 つから作ります。元の AGENTS.md には「回答・報告は日本語」の 1 行と、ほかの md へのリンク（`@~/.config/agent-harness/<file>`）だけを書きます。
+
+| ソース（`dot_config/agent-harness/`） | 反映先（`~/.config/agent-harness/`） | 中身 |
+| --- | --- | --- |
+| `AGENTS.md` | `AGENTS.md` | 元のファイル。日本語の 1 行とリンクだけ |
+| `GUIDELINES.md` | `GUIDELINES.md` | 会話・ワークフロー・タスク管理・コア原則（以前の `~/.claude/CLAUDE.md` の内容） |
+| `LOOP.md` | `LOOP.md` | 開発ループと開発体制。他リポジトリの AGENTS.md からも参照しているのでパスを変えない |
+| `skills/.keep` | `skills/` | 共有スキル置き場（いまは空） |
 
 | ツール | 読み込み方 |
-|--------|------------|
-| Claude Code | `dot_claude/CLAUDE.md` の末尾の `@~/.config/agent-harness/LOOP.md` で import |
-| Codex | `dot_codex/AGENTS.md.tmpl` が LOOP.md を `include` して `~/.codex/AGENTS.md` を生成（Codex には import がないため） |
-| Antigravity（T3） | `run_onchange_after_link-antigravity-agents.sh.tmpl` が `~/.t3/userdata/providers/antigravity/*/config/AGENTS.md` を LOOP.md へのシンボリックリンクにする |
+| --- | --- |
+| Claude Code | `dot_claude/CLAUDE.md`（→ `~/.claude/CLAUDE.md`）が `@~/.config/agent-harness/AGENTS.md` で import し、その中の `@` リンクもたどる |
+| Codex | `dot_codex/AGENTS.md.tmpl` が `.chezmoitemplates/agent-harness-expanded.md` を使い、元の AGENTS.md の `@` リンクの行をリンク先の中身に置き換えて `~/.codex/AGENTS.md` を生成する（Codex には import がないため） |
+| Antigravity（T3） | `run_onchange_after_link-antigravity-agents.sh.tmpl` が `~/.t3/userdata/providers/antigravity/*/config/AGENTS.md` を、展開済みの `~/.codex/AGENTS.md` へのシンボリックリンクにする |
 
-- スクリプトには LOOP.md と、いまある Antigravity の config フォルダ一覧のハッシュが入っています。LOOP.md を変えたときや T3 のプロファイルが後から増えたときは、次の `chezmoi apply` / `chezmoi update` でリンクが張られます。普通のファイルがあれば `AGENTS.md.bak.<日時>` に退避します。
+- 新しい md を足すときは `dot_config/agent-harness/` に置き、元の AGENTS.md に `@~/.config/agent-harness/<file>` の行を足します。Codex / Antigravity 向けの展開にも自動で入ります。`@` で始まる行でこの形でないものがあると、テンプレートの展開がエラーになります。
+- Antigravity のスクリプトには、展開結果と、いまある Antigravity の config フォルダ一覧のハッシュが入っています。指示を変えたときや T3 のプロファイルが後から増えたときは、次の `chezmoi apply` / `chezmoi update` で再実行されます。普通のファイルがあれば `AGENTS.md.bak.<日時>` に退避します（同じ名前があれば連番を付けます）。
 - すぐに張り直したいときは `chezmoi execute-template < "$(chezmoi source-path)/run_onchange_after_link-antigravity-agents.sh.tmpl" | bash` で手動実行できます。
-- **MacBook Pro など、すでに `~/.codex/AGENTS.md` がある Mac では**、`chezmoi apply` で中身が置き換わります。先に `chezmoi diff ~/.codex/AGENTS.md` で差分を確認し、残したい指示は `dot_codex/AGENTS.md.tmpl` の `include` より上に移してください。
+- **MacBook Pro など、すでに `~/.claude/CLAUDE.md` や `~/.codex/AGENTS.md` がある Mac では**、`chezmoi apply` で中身が置き換わります。先に `chezmoi diff ~/.claude/CLAUDE.md ~/.codex/AGENTS.md` で差分を確認し、残したい指示は `dot_config/agent-harness/` の md に移して元の AGENTS.md からリンクしてください。
 
 ## 手動での設定
 

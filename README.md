@@ -39,7 +39,6 @@ Claude Code / Codex / Antigravity のグローバル指示は、元の `dot_conf
 | ソース（`dot_config/agent-harness/`） | 反映先（`~/.config/agent-harness/`） | 中身 |
 | --- | --- | --- |
 | `AGENTS.md` | `AGENTS.md` | 元のファイル。日本語の 1 行とリンクだけ |
-| `GUIDELINES.md` | `GUIDELINES.md` | 会話・ワークフロー・タスク管理・コア原則（以前の `~/.claude/CLAUDE.md` の内容） |
 | `LOOP.md` | `LOOP.md` | 開発ループと開発体制。他リポジトリの AGENTS.md からも参照しているのでパスを変えない |
 | `skills/.keep` | `skills/` | 共有スキル置き場（いまは空） |
 

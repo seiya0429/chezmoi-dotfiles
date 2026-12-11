@@ -61,20 +61,30 @@ Claude Code / Codex / Antigravity のグローバル指示は、元の `dot_conf
 
 ### SSH鍵の設定
 
-1PasswordのSSH鍵を使うための設定追加
-SSHエージェントを1Passwordアプリから確認して追加する
+`~/.ssh/config` は `private_dot_ssh/private_config` で管理する（`~/.ssh` は 0700、`~/.ssh/config` は 0600）。手で編集せず、ソースを変更して `chezmoi apply` する。
 
-下記が追加されていることを確認
+- Mac mini と MacBook Pro で同じ設定を使う（ホスト名による分岐はしない）
+- 1Password SSH エージェントは使わず、macOS 標準の ssh-agent とキーチェーンを使う
+- `github.com` には `~/.ssh/id_ed25519` を使う。鍵は Mac ごとに別々に作るが、ファイル名は揃える
+- 秘密鍵は chezmoi で管理しない（`known_hosts` なども管理外）
+
+#### 初回セットアップ（各 Mac で実施）
+
+`chezmoi apply` の後に実施する。
 
 ```bash
-cat ~/.ssh/config
+ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519
+ssh-add --apple-use-keychain ~/.ssh/id_ed25519
+op plugin clear gh --all
+unalias gh 2>/dev/null   # ~/.config/op/plugins.sh の gh 行（または source 行）も削除する
+gh auth login -h github.com -p ssh   # 公開鍵の選択で ~/.ssh/id_ed25519.pub を選ぶと GitHub に登録される
+ssh -T git@github.com
 ```
 
-例:
+`gh auth login` で公開鍵を登録しなかった場合は、GitHub の Settings > SSH and GPG keys から登録するか、ログイン後に次を実行する。
 
-```
-Host *
-	IdentityAgent "~/Library/Group Containers/XXXXXXX.com.1password/t/agent.sock"
+```bash
+gh ssh-key add ~/.ssh/id_ed25519.pub --title "$(scutil --get ComputerName)"
 ```
 
 ### MacOSの設定手動変更

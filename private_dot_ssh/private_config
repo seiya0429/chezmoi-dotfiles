@@ -1,0 +1,11 @@
+# ~/.ssh/config: 全ホスト共通（chezmoi 管理。直接編集しない）
+# 鍵は各 Mac で ~/.ssh/id_ed25519 として作成し、macOS 標準の ssh-agent + キーチェーンで扱う
+Host github.com
+	HostName github.com
+	User git
+	IdentityFile ~/.ssh/id_ed25519
+	IdentitiesOnly yes
+
+Host *
+	UseKeychain yes
+	AddKeysToAgent yes

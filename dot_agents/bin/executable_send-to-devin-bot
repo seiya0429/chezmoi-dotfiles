@@ -37,11 +37,17 @@ print(json.dumps({
 ')"
 
 # URL と secret はコマンドライン引数に出さず、curl の設定を標準入力で渡す。
+curl_status=0
 code="$(printf 'url = "%s"\nheader = "X-Webhook-Secret: %s"\n' "$DEVIN_BOT_WEBHOOK_URL" "$DEVIN_BOT_WEBHOOK_SECRET" \
   | curl -sS -o /dev/null -w '%{http_code}' -K - \
-      -X POST -H "Content-Type: application/json" --data-binary "$payload" || true)"
+      -X POST -H "Content-Type: application/json" --data-binary "$payload")" || curl_status=$?
 
+# curl 自体が成功し、かつ HTTP 2xx のときだけ成功とする（途中で切れた応答を成功扱いにしない）。
 case "$code" in
-  2??) echo "send-to-devin-bot: HTTP $code"; exit 0 ;;
-  *) echo "send-to-devin-bot: 送信失敗 HTTP ${code:-なし}（再送しない）" >&2; exit 1 ;;
+  2??)
+    if [ "$curl_status" -eq 0 ]; then
+      echo "send-to-devin-bot: HTTP $code"; exit 0
+    fi
+    echo "send-to-devin-bot: 送信失敗 HTTP $code だが curl がエラー終了（終了コード ${curl_status}、再送しない）" >&2; exit 1 ;;
+  *) echo "send-to-devin-bot: 送信失敗 HTTP ${code:-なし}（curl 終了コード ${curl_status}、再送しない）" >&2; exit 1 ;;
 esac

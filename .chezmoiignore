@@ -1,5 +1,4 @@
 README.md
-TEAM.md
 .DS_Store
 dot_cursor/skills
 dot_cursor/skills-cursor
@@ -7,3 +6,5 @@ dot_cursor/skills-cursor
 .config/karabiner/automatic_backups
 .config/karabiner/automatic_backups/**
 .config/karabiner/**/*.log
+.agents/secrets
+.agents/secrets/**

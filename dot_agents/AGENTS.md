@@ -10,6 +10,7 @@ Knowledge Factory（T3 Code 親→子 ＋ Devin Bots）フローの正本。誠�
 - 末尾の対応表で、自分の役・場面に当たる分冊を作業の前に1回読む。同じチャットで同じ版を読んでいれば再読しない。参照先が見つからなければ推測せず報告する。
 - 適用順: 実行環境の上位指示と本人の最新の明示指示 → この「必須の決まり」と「子として呼ばれたとき」 → `rules/manager.md` → `rules/reference.md` → `skills/autonomous-dev/routing.md`。
 - スキルの置き場は `~/.agents/skills/` の一箇所。同名のコピーを別の場所に作らない。
+  - 集約の対象は Knowledge Factory 用に新しく作るスキル（`autonomous-dev` など）。既存の Claude Code / Codex の個別スキル（`git-split-commits` など）は現状維持とする。
 - 旧 `~/.config/agent-harness/AGENTS.md` と `~/.config/agent-harness/LOOP.md` は、このファイルへの互換リンクとして残す。旧パスを参照している指示があっても、この正本に届く。
 - 秘密（Webhook URL・secret など）は `~/.agents/secrets/` に置き、Git に入れない。
 

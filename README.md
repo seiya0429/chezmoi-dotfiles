@@ -32,26 +32,34 @@ skill を追加・更新したら `chezmoi apply` で反映します。両方に
 
 Cursor の skills（ユーザー作成の `~/.cursor/skills/` と Cursor 同梱の `~/.cursor/skills-cursor/`）は **このリポジトリでは管理しません**。Cursor 側の更新・同期に任せ、chezmoi ソースにも置かないでください。
 
-## エージェント共通の指示（agent-harness）
+`~/.agents/AGENTS.md` の「スキルの置き場は `~/.agents/skills/` の一箇所」は、Knowledge Factory 用に新しく作るスキル（`autonomous-dev` など）が対象です。既存の `git-split-commits` など、ここに書いた Claude Code / Codex の個別管理はそのまま続けます。Antigravity で `~/.agents/skills/` を読ませる場合は、`~/.gemini/config/skills.json` に追加します。
 
-Claude Code / Codex / Antigravity のグローバル指示は、元の `dot_config/agent-harness/AGENTS.md`（反映先 `~/.config/agent-harness/AGENTS.md`）1 つから作ります。元の AGENTS.md には「回答・報告は日本語」の 1 行と、ほかの md へのリンク（`@~/.config/agent-harness/<file>`）だけを書きます。
+## エージェント共通の指示（~/.agents / Knowledge Factory）
 
-| ソース（`dot_config/agent-harness/`） | 反映先（`~/.config/agent-harness/`） | 中身 |
+Claude Code / Codex / Devin / Antigravity のグローバル指示は、正本 `dot_agents/AGENTS.md`（反映先 `~/.agents/AGENTS.md`）1 つにまとめます。旧 `agent-harness` の中身（`LOOP.md`、`TEAM.md`）は廃止しました。旧 `~/.config/agent-harness/AGENTS.md` と `LOOP.md` は、chezmoi がソースから消しても既存ホームに残るため、正本 `~/.agents/AGENTS.md` への互換リンクに置き換えます。
+
+| ソース | 反映先 | 中身 |
 | --- | --- | --- |
-| `AGENTS.md` | `AGENTS.md` | 元のファイル。日本語の 1 行とリンクだけ |
-| `LOOP.md` | `LOOP.md` | 開発ループと開発体制。他リポジトリの AGENTS.md からも参照しているのでパスを変えない |
-| `skills/empty_dot_keep` | `skills/.keep` | 共有スキル置き場（いまは空。chezmoi は空ファイルを作らないので `empty_` を付けている） |
+| `dot_agents/AGENTS.md` | `~/.agents/AGENTS.md` | 正本。必須の決まり、実物確認 → 明示 OK → push・PR → CI・Devin Review → full-send 自動マージの流れ、full-send / full-stop の線引き |
+| `dot_agents/rules/manager.md` | `~/.agents/rules/manager.md` | リポジトリ管理役（親）。1 リポジトリ 1 親、`[Draft確認]` の 5 項目、マージ前の仕分け |
+| `dot_agents/rules/reference.md` | `~/.agents/rules/reference.md` | テストの時期、E2E、意思決定の記録（`docs/decisions/`）、会話の圧縮 |
+| `dot_agents/skills/autonomous-dev/routing.md` | `~/.agents/skills/autonomous-dev/routing.md` | 子へのモデル振り分け表 |
+| `dot_agents/bin/executable_send-to-devin-bot` | `~/.agents/bin/send-to-devin-bot` | Software Factory（Devin Bots）の Webhook へ報告を送る |
 
 | ツール | 読み込み方 |
 | --- | --- |
-| Claude Code | `dot_claude/CLAUDE.md`（→ `~/.claude/CLAUDE.md`）が `@~/.config/agent-harness/AGENTS.md` で import し、その中の `@` リンクもたどる |
-| Codex | `dot_codex/AGENTS.md.tmpl` が `.chezmoitemplates/agent-harness-expanded.md` を使い、元の AGENTS.md の `@` リンクの行をリンク先の中身に置き換えて `~/.codex/AGENTS.md` を生成する（Codex には import がないため） |
-| Antigravity（T3） | `run_onchange_after_link-antigravity-agents.sh.tmpl` が `~/.t3/userdata/providers/antigravity/*/config/AGENTS.md` を、展開済みの `~/.codex/AGENTS.md` へのシンボリックリンクにする |
+| Claude Code | `dot_claude/symlink_CLAUDE.md.tmpl` → `~/.claude/CLAUDE.md` が `~/.agents/AGENTS.md` へのシンボリックリンク |
+| Codex | `dot_codex/symlink_AGENTS.md.tmpl` → `~/.codex/AGENTS.md` が `~/.agents/AGENTS.md` へのシンボリックリンク |
+| Devin | `dot_config/devin/symlink_AGENTS.md.tmpl` → `~/.config/devin/AGENTS.md` が `~/.agents/AGENTS.md` へのシンボリックリンク |
+| Gemini CLI | `dot_gemini/symlink_GEMINI.md.tmpl` → `~/.gemini/GEMINI.md` が `~/.agents/AGENTS.md` へのシンボリックリンク |
+| Antigravity（グローバルルール） | `dot_gemini/symlink_AGENTS.md.tmpl` → `~/.gemini/AGENTS.md`、`dot_gemini/symlink_GEMINI.md.tmpl` → `~/.gemini/GEMINI.md` が `~/.agents/AGENTS.md` へのシンボリックリンク。`dot_gemini/config/symlink_AGENTS.md.tmpl` → `~/.gemini/config/AGENTS.md` も同じリンク |
+| 旧パス（互換） | `dot_config/agent-harness/symlink_AGENTS.md.tmpl` → `~/.config/agent-harness/AGENTS.md`、`dot_config/agent-harness/symlink_LOOP.md.tmpl` → `~/.config/agent-harness/LOOP.md` が `~/.agents/AGENTS.md` へのシンボリックリンク |
+| Antigravity（T3） | `~/.t3/userdata/providers/antigravity/*/config/AGENTS.md` は `~/.codex/AGENTS.md` を指す既存のリンクのまま。`~/.codex/AGENTS.md` が正本へのリンクになるので、たどれば正本に届く。リンクを張るスクリプトは廃止したので、T3 のプロファイルが後から増えたときは手動で `~/.codex/AGENTS.md` へリンクする |
 
-- 新しい md を足すときは `dot_config/agent-harness/` の直下に置き（名前は英数字・`_`・`-` と `.md` だけ）、元の AGENTS.md に `@~/.config/agent-harness/<file>` の行を足します。Codex / Antigravity 向けの展開にも自動で入ります。`@` で始まる行でこの形でないものがあると、テンプレートの展開がエラーになります。
-- Antigravity のスクリプトには、展開結果と、いまある Antigravity の config フォルダ一覧のハッシュが入っています。指示を変えたときや T3 のプロファイルが後から増えたときは、次の `chezmoi apply` / `chezmoi update` で再実行されます。普通のファイルがあれば `AGENTS.md.bak.<日時>` に退避します（同じ名前があれば連番を付けます）。
-- すぐに張り直したいときは `chezmoi execute-template < "$(chezmoi source-path)/run_onchange_after_link-antigravity-agents.sh.tmpl" | bash` で手動実行できます。
-- **MacBook Pro など、すでに `~/.claude/CLAUDE.md` や `~/.codex/AGENTS.md` がある Mac では**、`chezmoi apply` で中身が置き換わります。先に `chezmoi diff ~/.claude/CLAUDE.md ~/.codex/AGENTS.md` で差分を確認し、残したい指示は `dot_config/agent-harness/` の md に移して元の AGENTS.md からリンクしてください。
+- リンクを実ファイルに置き換えない。直すときは `dot_agents/` の正本か分冊だけを直す。
+- Webhook の URL と secret は `~/.agents/secrets/devin-bot.env` に置き、このリポジトリには入れない（`.gitignore` と `.chezmoiignore` で除外）。
+- 反映の確認: `readlink ~/.claude/CLAUDE.md ~/.codex/AGENTS.md ~/.config/devin/AGENTS.md ~/.gemini/AGENTS.md ~/.gemini/GEMINI.md ~/.gemini/config/AGENTS.md ~/.config/agent-harness/AGENTS.md ~/.config/agent-harness/LOOP.md`
+- このリポジトリ固有の注意（実ホームへの `chezmoi apply` / `chezmoi update` は本人の承認後だけ、など）は、ホームに展開しない `AGENTS.md` に書いています。
 
 ## 手動での設定
 

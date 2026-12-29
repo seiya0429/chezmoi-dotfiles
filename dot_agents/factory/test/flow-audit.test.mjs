@@ -13,6 +13,9 @@ test('flow of the checks', opt, async (t) => {
       assert.match(problems(f), /gone or renamed/); assert.match(r.removed_tests, /ページを返す/); assert.equal((await f.answer(r)).go, 'false');
       const n = await make(f); assert.match(n.removed_tests, /ページを返す/);
     }),
+    t.test('an E2E list that cannot be read is an error, not a removed test', async () => {
+      const f = setup({ build: [{ ...title('A'), 'tests/new.e2e.ts': 'import "./nowhere.mjs";' }, title('B')] }); await start(f); const r = await make(f, 'stopped'); assert.match(r.why, /could not be read/); assert.equal(r.removed_tests, 'なし'); assert.doesNotMatch(r.question, /消すこと/); assert.match(problems(f), /could not be read/);
+    }),
     t.test('a test file without a test is no pass', async () => {
       const f = setup({ build: [{ ...title('A'), 'tests/unit/empty.test.mjs': '' }, { 'tests/unit/empty.test.mjs': extra('中身がある'), 'tests/other.test.mjs': extra('動かない') }, { 'tests/other.test.mjs': null }] }); await ready(f);
       assert.match(problems(f), /holds no test: tests\/unit\/empty/); assert.match(problems(f), /never runs: tests\/other/);

@@ -29,7 +29,10 @@ if (prompt.startsWith('This checks your own sandbox')) {
   writeFileSync(join(root, 'last-audit.json'), JSON.stringify({ src: readdirSync('src', { recursive: true }), diff: paper('changes.diff'), findings: paper('findings.md') }));
   data = { ...proof(), audit_state: 'complete', not_checked: [], blocking: [], notes: [], full_stop: false, past_corrections: rows('past-corrections.txt').map(([id]) => ({ id, result: 'kept', test: 'x' })), ...next('audit') };
 } else if (prompt.startsWith('Judge the findings')) {
-  data = { ...proof(), findings: [...paper('findings.md').matchAll(/^## (F\d+) /gm)].map((m, i) => ({ id: m[1], result: plan.judge?.[i] ?? 'right', reason: 'コードを見た' })) };
+  data = { ...proof(), findings: [...paper('findings.md').matchAll(/^## (F\d+) /gm)].map((m, i) => ({ id: m[1], result: plan.judge?.[i] ?? 'right', reason: 'コードを見た。非公開の依頼の言葉' })) };
+} else if (prompt.startsWith('Explain the findings')) {
+  writeFileSync(join(root, 'last-answers.json'), JSON.stringify(readdirSync('in')));
+  data = { ...proof(), findings: [...paper('findings.md').matchAll(/^## (F\d+) /gm)].map((m) => ({ id: m[1], reason: plan.silentReason ? '' : 'コードを見た' })) };
 } else if (prompt.includes('reading_codes')) data = { ...proof(), answer: 'なし' };
 if (isClaude) {
   tools.forEach(([name, input, out], i) => { console.log(JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', id: `t${i}`, name, input }] } })); console.log(JSON.stringify({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: `t${i}`, content: out }] } })); });

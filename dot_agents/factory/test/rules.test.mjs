@@ -101,6 +101,8 @@ test('Devin: the shape it really has. A green status is no pass, and every findi
   assert.equal(v(1, [{ ...t, resolved: true }]).state, 'good'); assert.equal(judgeChecks(cfg, [run()], [{ context: 'Devin Review', state: 'pending' }], reviewVerdict([], [], 'A', me)).state, 'wait');
   // A finding that a later version fixed no longer counts, until somebody writes in it again.
   const next = (x) => judgeChecks(cfg, [run()], green, reviewVerdict([{ ...said(0)[0], body: '' }], [{ ...t, sha: 'B', ...x }], 'A', me, ['T:1'])).state; assert.equal(next({}), 'good'); assert.equal(next({ count: 2 }), 'fix'); assert.equal(next({ id: 'U' }), 'fix');
+  // A person who answered in a conversation is heard first, whatever else is wrong.
+  const person = reviewVerdict(said(1), [{ ...t, people: ['someone'] }], 'A', me, ['T:1']); assert.deepEqual(person.open, []); for (const conclusion of ['success', 'failure']) assert.equal(judgeChecks(cfg, [run({ conclusion })], green, person).state, 'stopped', conclusion);
   // Words that nobody saw before are no pass, and a person who has the name of the app is not the app.
   const says = (body, login = me) => judgeChecks(cfg, [run()], green, reviewVerdict([{ ...said(0)[0], body, login }], [], 'A', me)).state;
   assert.equal(says('## ✅ Devin Review: No Issues Found'), 'good'); assert.equal(says('Review not finished'), 'stopped'); assert.equal(says('', 'devin-ai-integration'), 'wait'); assert.equal(v(1, [{ ...t, login: 'devin-ai-integration' }]).state, 'stopped');

@@ -20,7 +20,7 @@ test('corrections without a question', opt, async (t) => {
       const f = setup({ build: [title('A'), title('B')], reviews: [say(1), none], threads: [[finding('Wrong')], [finding('Wrong', { old: true })]] }); const r = await failed(f);
       const n = await make(f); assert.equal(n.ask, 'false'); assert.equal(n.offer, ''); assert.equal(f.pushed(), r.sha); assert.match(problems(f), /Wrong/); assert.match(JSON.parse(readFileSync(join(f.root, 'last-audit.json'))).findings, /F1 server.mjs\nWrong/);
       assert.equal((await make(f)).sha, n.sha); assert.deepEqual(talk(f), {}); // the same step run again builds nothing new, and nothing is closed before the new version passed
-      await good(f); assert.equal(f.pushed(), n.sha); const { T0 } = talk(f); assert.equal(T0.resolved, true); assert.equal(T0.replies.length, 1); assert.match(T0.replies[0], new RegExp(`直しました[\\s\\S]*${n.sha}`));
+      await good(f); assert.equal(f.pushed(), n.sha); const { T0 } = talk(f); assert.equal(T0.resolved, true); assert.equal(T0.replies.length, 1); assert.match(T0.replies[0], new RegExp(`対応しました[\\s\\S]*${n.sha}`));
       assert.equal((await f.step('settle')).status, 'good'); assert.equal(talk(f).T0.replies.length, 1);
       const o = await offered(f); assert.equal(o.sha, n.sha); assert.ok(existsSync(o.videos)); assert.match(o.files, /public\/index.html/); assert.match(o.fixed, /Wrong[\s\S]*正しい/); assert.equal(o.declined, 'なし');
       const m = await f.step('merge'); assert.equal(m.code, 1); assert.match(m.err, /own approval/); assert.equal((await go(f)).go, 'false');
@@ -33,16 +33,28 @@ test('corrections without a question', opt, async (t) => {
     }),
     t.test('a wrong finding is answered with the reason and closed, and the owner sees it', async () => {
       const f = setup({ build: [title('A'), title('B')], reviews: [say(2), none], threads: [[finding('One'), finding('Two')], [finding('One', { old: true }), finding('Two', { old: true })]], judge: ['right', 'wrong'] }); const r = await failed(f); const n = await make(f); assert.notEqual(n.sha, r.sha);
-      assert.match(problems(f), /One/); assert.doesNotMatch(problems(f), /Two/); await good(f); const said = talk(f); assert.match(said.T0.replies.join(), /直しました/); assert.match(said.T1.replies.join(), /直していません[\s\S]*コードを見た/); assert.ok(said.T0.resolved && said.T1.resolved);
-      const o = await offered(f); assert.match(o.fixed, /One/); assert.doesNotMatch(o.fixed, /Two/); assert.match(o.declined, /Two[\s\S]*正しくない/);
+      assert.match(problems(f), /One/); assert.doesNotMatch(problems(f), /Two/); await good(f); const said = talk(f); assert.match(said.T0.replies.join(), /対応しました/); assert.match(said.T1.replies.join(), /直していません[\s\S]*コードを見た/); assert.ok(said.T0.resolved && said.T1.resolved);
+      const o = await offered(f); assert.match(o.fixed, /One/); assert.doesNotMatch(o.fixed, /Two/); assert.match(o.declined, /Two[\s\S]*正しくない[\s\S]*非公開/); assert.doesNotMatch(JSON.stringify(said), /非公開/); assert.deepEqual(JSON.parse(readFileSync(join(f.root, 'last-answers.json'))).sort(), ['findings.md', 'reading-list.txt']);
       // Only wrong ones: nothing is built, and the same version goes on.
-      const g = setup({ build: [title('A'), title('B')], reviews: [say(1)], threads: [[finding('One')]], judge: ['wrong'] }); const q = await failed(g); assert.equal((await make(g)).sha, q.sha); assert.equal(problems(g).split('=====').length, 2); await good(g);
-      assert.equal(g.pushed(), q.sha); assert.match(talk(g).T0.replies.join(), /理由/); assert.match((await offered(g)).declined, /One/);
+      const g = setup({ build: [title('A'), title('B')], reviews: [say(1)], threads: [[finding('One')]], judge: ['wrong'], silentReason: true }); const q = await failed(g); assert.equal((await make(g)).sha, q.sha); assert.equal(problems(g).split('=====').length, 2); await good(g);
+      assert.equal(g.pushed(), q.sha); assert.match(talk(g).T0.replies.join(), /理由: 設計の判断/); assert.match((await offered(g)).declined, /One/);
       // Asked to change something without a conversation: nothing to close, so the owner is asked.
       const h = setup({ build: [title('A')], reviews: [['CHANGES_REQUESTED']], judge: ['wrong'] }); await failed(h); await make(h, 'stopped');
     }),
     t.test('a conversation of a person stops the run and stays open', async () => {
       const f = setup({ build: [title('A')], threads: [[finding('ここは？', { by: 'someone' })]] }); await okay(f, await ready(f)); const s = await f.ship(); assert.equal(s.settled, 'stopped'); assert.match((await make(f, 'stopped')).why, /someone/); assert.deepEqual(talk(f), {}); assert.equal((await f.step('merge')).code, 1);
+    }),
+    t.test('a reply of a person to a finding, also beside a failed check, stops before anything is corrected', async () => {
+      await Promise.all([{}, { checks: [['failure']] }].map(async (o) => {
+        const f = setup({ build: [title('A'), title('B')], reviews: [say(1)], threads: [[finding('One', { reply: 'someone' })]], ...o }); const r = await ready(f); await okay(f, r); const s = await f.ship(); assert.equal(s.status, 'stopped', s.why); assert.match(s.why, /someone/);
+        assert.equal((await make(f, 'stopped')).sha, r.sha); assert.equal(problems(f).split('=====').length, 2); assert.deepEqual(talk(f), {});
+      }));
+      // The person wrote after the finding was corrected and before the conversation was closed.
+      const g = setup({ build: [title('A'), title('B')], reviews: [say(1), none], threads: [[finding('One')], [finding('One', { old: true, reply: 'someone' })]] }); await failed(g); await make(g); await go(g); assert.equal((await g.ship()).settled, 'stopped'); assert.deepEqual(talk(g), {});
+    }),
+    t.test('a corrected finding is audited again in every later version', async () => {
+      const f = setup({ build: [title('A'), { ...title('B'), ...settings }, { ...title('C'), 'AGENTS.md': null, ...noted }], reviews: [say(1), none], threads: [[finding('One')], [finding('One', { old: true })]] }); const r = await failed(f);
+      const n = await make(f, 'ready'); await f.answer(n, 'reject', '設定は変えないで'); await refused(f, r.sha); await make(f); assert.match(JSON.parse(readFileSync(join(f.root, 'last-audit.json'))).findings, /F1 server.mjs\nOne/); await good(f); assert.match(talk(f).T0.replies.join(), /対応しました/);
     }),
     t.test('an answer that did not arrive stops the step, and nothing is built or offered until it did', async () => {
       const f = setup({ build: [title('A'), title('B')], reviews: [say(1)], threads: [[finding('One')]], judge: ['wrong'], talkFails: true }); await failed(f); await make(f); await go(f); assert.equal((await f.ship()).code, 1); assert.match((await f.step('round')).err, /settle did not finish/);

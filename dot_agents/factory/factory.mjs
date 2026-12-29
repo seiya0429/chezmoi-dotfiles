@@ -162,16 +162,20 @@ export function reviewVerdict(reviews, threads, sha, login, handled = []) {
   // A comment does not take back an earlier "changes requested"; only an approval or a dismissal does.
   const standing = new Map(); for (const r of order) if (r.state !== 'COMMENTED') standing.set(r.login, r);
   const wants = [...standing.values()].filter((r) => r.state === 'CHANGES_REQUESTED');
-  const open = threads.filter((t) => !t.resolved && !(t.id && handled.includes(findingKey(t))));
+  // people: who else wrote in a conversation. Such a conversation belongs to them: it is neither corrected by itself nor closed.
+  const others = (t) => [...new Set([...(me(t.login) ? [] : [t.login]), ...(t.people ?? [])])];
+  const open = threads.filter((t) => !t.resolved && (others(t).length || !(t.id && handled.includes(findingKey(t)))));
+  const people = [...wants.filter((r) => !me(r.login)).map((r) => `${r.login} asked for changes on ${r.sha === sha ? 'this' : 'an earlier'} version`), ...open.filter((t) => others(t).length).map((t) => `an open comment by ${others(t).join(', ')} on ${t.path}`)];
   // Devin's status is green also when it found something. Its text names a number; that many comments must be readable.
   const words = findingText(here?.body), strange = here?.state === 'COMMENTED' && words && !/found \d+|No Issues Found/i.test(words);
   const said = Number(/found (\d+)/i.exec(words)?.[1] ?? 0), read = threads.filter((t) => me(t.login) && t.sha === sha).length;
   return {
     unread: said > read ? `Devin Review names ${said} findings, but only ${read} could be read` : strange ? `Devin Review ended with words that the factory does not know: ${words.slice(0, 200)}` : '',
     reviewed: ['APPROVED', 'COMMENTED'].includes(here?.state),
-    open: open.filter((t) => me(t.login)).map((t) => ({ ...(t.id ? { key: findingKey(t) } : {}), path: t.path, body: t.body })),
+    open: open.filter((t) => !others(t).length).map((t) => ({ ...(t.id ? { key: findingKey(t) } : {}), path: t.path, body: t.body })),
     changes: wants.some((r) => me(r.login) && r.sha === sha),
-    blocked: [...wants.filter((r) => !(me(r.login) && r.sha === sha)).map((r) => `${r.login} asked for changes on ${r.sha === sha ? 'this' : 'an earlier'} version`), ...open.filter((t) => !me(t.login)).map((t) => `an open comment by ${t.login} on ${t.path}`)],
+    people,
+    blocked: [...people, ...wants.filter((r) => me(r.login) && r.sha !== sha).map((r) => `${r.login} asked for changes on an earlier version`)],
   };
 }
 
@@ -184,6 +188,8 @@ export function judgeChecks(cfg, checkRuns, statuses, devin) {
   const failed = runs.filter((r) => r.status === 'completed' && ['failure', 'timed_out', 'startup_failure', 'action_required'].includes(r.conclusion));
   const red = statuses.filter((s) => ['failure', 'error'].includes(s.state));
   const verdict = (st, causes, more) => ({ state: st, causes, cause: causes.join(', '), notRun: [], ...more });
+  // A person who wrote something comes first: nothing is corrected and sent while they wait for an answer.
+  if (cfg.devin.required && devin.people?.length) return verdict('stopped', devin.people);
   if (failed.length || red.length) return verdict('fix', [...new Set([...failed.map((r) => `check:${r.name}`), ...red.map((s) => `check:${s.context}`)])].sort(), { failed });
   const waiting = [], odd = [];
   for (const want of cfg.requiredChecks) if (!runs.some((r) => r.app === want.app && r.name === want.name)) waiting.push(want.name);
@@ -549,7 +555,7 @@ async function rescue(cfg) {
 async function e2e(cfg, sha) {
   const box = copyOf(cfg, sha, 'e2e'); await addDeps(cfg, box);
   const dir = art('e2e', `${sha.slice(0, 12)}-${Date.now()}`);
-  const listed = await listE2e(cfg, box); const expected = listed ?? [];
+  const { tests: listed } = await listE2e(cfg, box); const expected = listed ?? [];
   save({ openE2e: { box, dir, expected } });
   const r = await runBoxed(cfg, box, ['npx', '--no-install', 'e2e', 'run', '--video', 'on', '--retries', '0', '--reporter', 'list'], { port: freePort(), timeoutSec: 1800 });
   const { report, videos, bad: found, noReport } = await collect(cfg, box, dir, expected);
@@ -566,13 +572,13 @@ export function parseList(out) {
   try { return JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1)).pairs.map((t) => ({ id: t.id, file: t.file, name: `e2e: ${t.file} › ${t.titlePath.join(' › ')} [${t.target}]`, runs: t.disposition === 'run' })); } catch { return null; }
 }
 export const listTests = (out) => parseList(out) ?? [];
-async function listE2e(cfg, box) { const r = await runBoxed(cfg, box, ['npx', '--no-install', 'e2e', 'list', '--reporter', 'json']); return r.code === 0 ? parseList(r.stdout) : null; }
+async function listE2e(cfg, box) { const r = await runBoxed(cfg, box, ['npx', '--no-install', 'e2e', 'list', '--reporter', 'json']); const tests = r.code === 0 ? parseList(r.stdout) : null; return { tests, text: tests ? '' : `The list of E2E tests could not be read (exit ${r.code}).\n${r.out.slice(-4000)}` }; }
 
 // The tests of the version we start from. Without them nobody can tell whether a test was removed.
 async function baseTests(cfg) {
   const s = state(); if (s.baseTests) return s.baseTests;
   const unit = await validate(cfg, s.baseSha); if (unit.problem) throw new Error(`the tests of the starting version do not pass: ${unit.problem}`);
-  const b = copyOf(cfg, s.baseSha, 'base'); await addDeps(cfg, b); const listed = await listE2e(cfg, b); drop(b);
+  const b = copyOf(cfg, s.baseSha, 'base'); await addDeps(cfg, b); const { tests: listed } = await listE2e(cfg, b); drop(b);
   if (!listed) throw new Error('the E2E tests of the starting version could not be read');
   const found = { unit: unit.names, e2e: listed.map((t) => t.name) };
   save({ baseTests: found }); return found;
@@ -583,14 +589,22 @@ const FINDINGS = { type: 'object', additionalProperties: false, required: ['find
 export const findingGaps = (n, d) => { const ids = (d?.findings ?? []).map((f) => f.id), want = Array.from({ length: n }, (_, i) => `F${i + 1}`); return ids.length === n && want.every((w) => ids.includes(w)) && d.findings.every((f) => f.reason?.trim()) ? '' : 'every finding needs exactly one result with a reason'; };
 // Is what Devin says true? Only then the code is changed for it.
 async function judgeFindings(cfg, s) {
-  const data = await askReader(cfg, cfg.reviewer, { sha: s.head, label: 'findings', schema: FINDINGS, changed: changedFiles(s.baseSha, s.head), gaps: (d) => findingGaps(s.findings.length, d), files: { 'findings.md': must('findings.md', findingsPaper(s.findings)), 'request.md': must('request.md', read(art('request.md'))), 'design.md': approvedDesign(), 'owner-corrections.md': s.corrections.join('\n---\n') }, prompt: `Judge the findings in in/findings.md. Another reviewer wrote them about the code in src/. Check each against the code itself, in/request.md, in/design.md (approved by the owner) and in/owner-corrections.md. Give one result for each id (F1, F2, ...): right when the fault is real and should be fixed, wrong when it is not a fault or the fix would go against the design or the owner, unsure when you cannot tell. In reason say in Japanese, short and plain, what in the code shows it. The reason may be posted on the pull request: speak only about the code and quote nothing from in/request.md or in/owner-corrections.md.` });
+  const data = await askReader(cfg, cfg.reviewer, { sha: s.head, label: 'findings', schema: FINDINGS, changed: changedFiles(s.baseSha, s.head), gaps: (d) => findingGaps(s.findings.length, d), files: { 'findings.md': must('findings.md', findingsPaper(s.findings)), 'request.md': must('request.md', read(art('request.md'))), 'design.md': approvedDesign(), 'owner-corrections.md': s.corrections.join('\n---\n') }, prompt: `Judge the findings in in/findings.md. Another reviewer wrote them about the code in src/. Check each against the code itself, in/request.md, in/design.md (approved by the owner) and in/owner-corrections.md. Give one result for each id (F1, F2, ...): right when the fault is real and should be fixed, wrong when it is not a fault or the fix would go against the design or the owner, unsure when you cannot tell. In reason say in Japanese, short and plain, what in the code shows it.` });
   return s.findings.map((f, i) => ({ key: f.key, path: f.path, text: findingText(f.body), ...data.findings.find((x) => x.id === `F${i + 1}`) }));
+}
+
+// The words for the pull request. This reader gets only what GitHub already holds: the version and the finding, never the request or the design.
+async function publicReasons(cfg, s, wrong) {
+  const gaps = (d) => { const ids = (d?.findings ?? []).map((f) => f.id); return ids.length === wrong.length && wrong.every((_, i) => ids.includes(`F${i + 1}`)) ? '' : 'every finding needs exactly one answer'; };
+  const schema = structuredClone(FINDINGS), item = schema.properties.findings.items; item.required = ['id', 'reason']; delete item.properties.result;
+  let l = []; try { l = (await askReader(cfg, cfg.reviewer, { sha: s.head, label: 'answers', schema, changed: changedFiles(s.baseSha, s.head), gaps, files: { 'findings.md': findingsPaper(wrong.map((f) => ({ path: f.path, body: f.text }))) }, prompt: 'Explain the findings in in/findings.md: it was decided that the code stays as it is. For each id (F1, F2, ...) say in reason in Japanese, short and plain, what in the code shows that nothing has to change. Leave reason empty when the code alone does not show it.' })).findings; } catch (e) { log(`no reason for the pull request: ${e.message}`); }
+  return wrong.map((_, i) => l.find((x) => x.id === `F${i + 1}`)?.reason?.trim().slice(0, 800) || '設計の判断により、このままにします。');
 }
 
 async function audit(cfg, sha, test, removed, start) {
   const s = state(), diff = wholeDiff(s.baseSha, sha), now = pastCorrections(decisions(sha)); const lost = [...new Set([s.baseSha, start].flatMap((x) => gone(pastCorrections(decisions(x)), now)))];
   const past = now.map((title, i) => ({ id: `P${i + 1}`, title }));
-  const files = { 'request.md': must('request.md', read(art('request.md'))), 'design.md': approvedDesign(), 'changes.diff': must('changes.diff', diff.text), 'tests.txt': must('tests.txt', test.log.length > 40000 ? `(the first ${test.log.length - 40000} characters are left out)\n${test.log.slice(-40000)}` : test.log), 'removed-tests.txt': removed.join('\n'), 'owner-corrections.md': s.corrections.join('\n---\n'), 'findings.md': findingsPaper(s.findings), 'past-corrections.txt': past.map((p) => `${p.id}\t${p.title}`).join('\n') };
+  const files = { 'request.md': must('request.md', read(art('request.md'))), 'design.md': approvedDesign(), 'changes.diff': must('changes.diff', diff.text), 'tests.txt': must('tests.txt', test.log.length > 40000 ? `(the first ${test.log.length - 40000} characters are left out)\n${test.log.slice(-40000)}` : test.log), 'removed-tests.txt': removed.join('\n'), 'owner-corrections.md': s.corrections.join('\n---\n'), 'findings.md': findingsPaper([...(s.corrected ?? []), ...(s.findings ?? [])]), 'past-corrections.txt': past.map((p) => `${p.id}\t${p.title}`).join('\n') };
   const data = await askReader(cfg, cfg.reviewer, { sha, label: 'audit', files, schema: AUDIT, changed: changedFiles(s.baseSha, sha), gaps: (d) => auditGaps(d, past), prompt: `Another company's model wrote in/changes.diff. Audit it against in/request.md, in/design.md (approved by the owner) and in/owner-corrections.md. The whole code is in src/. The unit tests ran already, see in/tests.txt; E2E runs after you, so do not mention that you did not run it.${cfg.firstRun ? ' This is the first run: only the words of the one <h1> may change, by order of the owner, so no new test is expected.' : ''}
 blocking holds every fault that must be fixed before the owner sees it: the request is not met, bugs, security, data loss, tests deleted or weakened (the owner allowed those in in/removed-tests.txt), checks in .github made easier. Style belongs in notes.
 in/findings.md holds findings of a reviewer on GitHub about an earlier version. Each one that is still not fixed is blocking, unless the owner's corrections say to leave it.
@@ -617,10 +631,11 @@ async function make(cfg) {
     const right = l.filter((f) => f.result === 'right'), wrong = l.filter((f) => f.result === 'wrong');
     // A wrong finding is answered with the reason and closed by settle. Without a conversation there is nothing to close, so the owner decides.
     if (l.some((f) => f.result === 'unsure') || wrong.some((f) => !f.key)) return outcome(cfg, { status: 'stopped', sha: s0.head, why: `Devinの指摘に、正しいか決められないものがあります。何も直していません。\n${l.map(say).join('\n')}\n直さないなら、GitHubでその指摘を解決済みにしてから、もう一度チェックを見てください。`, kind: 'recheck' });
+    const why = wrong.length ? await publicReasons(cfg, s0, wrong) : [];
     const keep = s0.findings.filter((_, i) => l[i].result === 'right');
     save({
       findings: keep, judged: right.map(say), handled: [...(s0.handled ?? []), ...wrong.map((f) => f.key)], declined: [...(s0.declined ?? []), ...wrong.map(say)],
-      replies: { ...s0.replies, ...Object.fromEntries(wrong.map((f) => [threadOf(f.key), `確認しましたが、直していません。\n理由: ${f.reason.slice(0, 800)}`])) },
+      replies: { ...s0.replies, ...Object.fromEntries(wrong.map((f, i) => [threadOf(f.key), `確認しましたが、直していません。\n理由: ${why[i]}`])) },
       ...(keep.length ? { problem: `Devin Review asks for changes.\n${findingsPaper(keep)}` } : {}),
     });
     // Nothing to change: the same version goes to the checks again, and settle answers the findings.
@@ -662,9 +677,12 @@ Your commands cannot open network ports and cannot reach the internet; E2E runs 
     if (!fail) { log('test'); tested = await validate(cfg, sha); if (tested.problem) fail = { causes: tested.causes, text: `${tested.problem}\n${tested.log.slice(-6000)}` }; }
     const lost = [];
     if (!fail) lost.push(...gone(before.unit, tested.names));
-    if (!fail) { const b = copyOf(cfg, sha, 'list'); await addDeps(cfg, b); lost.push(...gone(before.e2e, (await listE2e(cfg, b) ?? []).map((t) => t.name))); drop(b); }
+    if (!fail) {
+      const b = copyOf(cfg, sha, 'list');
+      try { await addDeps(cfg, b); const l = await listE2e(cfg, b); if (l.tests) lost.push(...gone(before.e2e, l.tests.map((t) => t.name))); else fail = { causes: ['e2e:list'], text: l.text }; } finally { drop(b); }
+    }
     const refused = gone(lost, s.allowedRemovals);
-    if (refused.length) fail = { causes: refused.map((n) => `removed test:${n}`), names: refused, text: `These tests of the starting version are gone or renamed. Put them back as they were:\n${refused.join('\n')}` };
+    if (!fail && refused.length) fail = { causes: refused.map((n) => `removed test:${n}`), names: refused, text: `These tests of the starting version are gone or renamed. Put them back as they were:\n${refused.join('\n')}` };
     if (!fail) {
       log('audit');
       try { checked = await audit(cfg, sha, tested, lost, start); } catch (e) { return stop(sha, `監査ができていません: ${e.message}`, { skipBuild: true }); }
@@ -676,8 +694,8 @@ Your commands cannot open network ports and cannot reach the internet; E2E runs 
       if (proof.bad.length) fail = { causes: proof.bad.map((b) => `e2e:${b}`), text: `${proof.bad.join('\n')}\n${proof.log.slice(-5000)}` };
     }
     if (!fail) {
-      // The audit saw the findings and holds none of them open, so this version answers them.
-      const n = state(), done = { handled: [...(n.handled ?? []), ...(n.findings ?? []).map((f) => f.key).filter(Boolean)], fixed: [...(n.fixed ?? []), ...(n.judged ?? [])], findings: [], judged: null };
+      // The audit saw the findings and holds none of them open, so this version answers them. It sees them again with every later version.
+      const n = state(), done = { handled: [...(n.handled ?? []), ...(n.findings ?? []).map((f) => f.key).filter(Boolean)], fixed: [...(n.fixed ?? []), ...(n.judged ?? [])], corrected: [...(n.corrected ?? []), ...(n.findings ?? [])], findings: [], judged: null };
       save({ ready: [...n.ready, sha], problem: '', feedback: '', start: null, ...done });
       // The owner decided: the same app content as in the version seen before a correction needs no second look at the videos.
       const app = s.seen ? appChanged(changedFiles(s.seen, sha), cfg) : null, look = !app || app.length > 0;
@@ -800,9 +818,12 @@ const graph = (query, vars) => { const r = JSON.parse(gh(['api', 'graphql', ...O
 const loginOf = (a) => (a?.login ? `${a.login}${a.__typename === 'Bot' && !a.login.endsWith('[bot]') ? '[bot]' : ''}` : '(unknown)');
 function readThreads(cfg) {
   const [o, r] = cfg.repo.split('/');
-  const t = graph('query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){pullRequest(number:$n){reviewThreads(first:100){pageInfo{hasNextPage} nodes{id isResolved path comments(first:1){totalCount nodes{author{__typename login} body originalCommit{oid}}}}}}}}', { n: state().pr.number, o, r }).repository.pullRequest.reviewThreads;
+  const t = graph('query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){pullRequest(number:$n){reviewThreads(first:100){pageInfo{hasNextPage} nodes{id isResolved path comments(first:100){totalCount nodes{id author{__typename login} body originalCommit{oid}}}}}}}}', { n: state().pr.number, o, r }).repository.pullRequest.reviewThreads;
   if (t.pageInfo.hasNextPage) throw new Error('too many review threads to read');
-  return t.nodes.map((x) => ({ id: x.id, count: x.comments.totalCount, sha: x.comments.nodes[0]?.originalCommit?.oid, resolved: x.isResolved, path: x.path, login: loginOf(x.comments.nodes[0]?.author), body: (x.comments.nodes[0]?.body ?? '').slice(0, 4000) }));
+  if (t.nodes.some((x) => x.comments.totalCount > x.comments.nodes.length)) throw new Error('a review thread has too many comments to read');
+  // The factory writes with the account of the owner, so its own replies are known by their number, not by the name.
+  const said = state().said ?? [], people = (x) => x.comments.nodes.filter((c) => !said.includes(c.id)).map((c) => loginOf(c.author)).filter((l) => l !== cfg.devin.login);
+  return t.nodes.map((x) => ({ id: x.id, count: x.comments.totalCount, sha: x.comments.nodes[0]?.originalCommit?.oid, resolved: x.isResolved, path: x.path, login: loginOf(x.comments.nodes[0]?.author), people: people(x), body: (x.comments.nodes[0]?.body ?? '').slice(0, 4000) }));
 }
 function readChecks(cfg, sha) {
   const pages = (path, pick) => gh(['api', '--paginate', path, '--jq', pick]).split('\n').filter(Boolean).map((l) => JSON.parse(l));
@@ -859,11 +880,11 @@ async function settle(cfg) {
   frozen(cfg); const s = state(), sha = pushedSha(), halt = (why) => { save({ passed: null, halt: { why }, verdict: { state: 'stopped', why } }); return { status: 'stopped', why }; };
   if (s.passed !== sha) return { status: s.verdict?.state ?? 'stopped', why: s.verdict?.why ?? '' }; // the checks were not good: nothing to close yet
   try { destination(cfg); } catch (e) { return halt(`このPRはそのままではマージできません: ${e.message}`); }
-  for (const t of readThreads(cfg).filter((x) => !x.resolved && (state().handled ?? []).includes(findingKey(x)))) {
+  for (const t of readThreads(cfg).filter((x) => !x.resolved && !x.people.length && (state().handled ?? []).includes(findingKey(x)))) {
     if (!state().replied?.includes(t.id)) {
-      const body = publicText(state().replies?.[t.id] ?? `直しました。確認済みの版: ${sha}`).replaceAll('@', '＠');
-      graph('mutation($t:ID!,$b:String!){addPullRequestReviewThreadReply(input:{pullRequestReviewThreadId:$t,body:$b}){comment{id}}}', { t: t.id, b: body });
-      save({ replied: [...(state().replied ?? []), t.id], handled: [...state().handled, `${t.id}:${t.count + 1}`] });
+      const body = publicText(state().replies?.[t.id] ?? `対応しました。確認済みの版: ${sha}`).replaceAll('@', '＠');
+      const sent = graph('mutation($t:ID!,$b:String!){addPullRequestReviewThreadReply(input:{pullRequestReviewThreadId:$t,body:$b}){comment{id}}}', { t: t.id, b: body });
+      save({ said: [...(state().said ?? []), sent.addPullRequestReviewThreadReply.comment.id], replied: [...(state().replied ?? []), t.id], handled: [...state().handled, `${t.id}:${t.count + 1}`] });
     }
     graph('mutation($t:ID!){resolveReviewThread(input:{threadId:$t}){thread{isResolved}}}', { t: t.id }); log(`closed the conversation on ${t.path}`);
   }

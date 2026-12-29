@@ -737,9 +737,9 @@ Your commands cannot open network ports and cannot reach the internet; E2E runs 
 const QUESTION = {
   merge: 'PRをマージできる状態になりました。この版をマージしていいですか？ 直すなら「直して」を選んで書いてください。何も書かずに選ぶと、マージせずに終わり、PRは開いたまま残ります。',
   version: 'この版をGitHubに送り、チェックとレビューに進めてもいいですか？ このOKではマージしません。',
-  retry: 'もう一度やり直しますか？ 直し方を伝えるなら「直して」を選んで書いてください。GitHubには何も送りません。',
-  'removed-tests': '下の「なくなったテスト」を消すことを認めますか？ 認めないなら「直して」を選んでください。GitHubには何も送りません。',
-  recheck: 'コードは変えずに、GitHubのチェックをもう一度見ますか？ このOKでは何も送りません。直すなら「直して」を選んで書いてください。',
+  retry: 'もう一度やり直しますか？ 直し方を伝えるなら「直して」を選んで書いてください。やり直した版が確認に全部通ると、もう一度聞かずにGitHubへ送ることがあります。マージはしません。',
+  'removed-tests': '下の「なくなったテスト」を消すことを認めますか？ 認めないなら「直して」を選んでください。このあとの確認に全部通ると、もう一度聞かずにGitHubへ送ることがあります。マージはしません。',
+  recheck: 'コードは変えずに、GitHubのチェックをもう一度見ますか？ この版は送り直しません。正しい指摘が見つかると、直した版をもう一度聞かずに送ることがあります。マージはしません。直すなら「直して」を選んで書いてください。',
 };
 function outcome(cfg, { status, sha, kind, why = '', videos = [], notes = [], removed = [], names, skipBuild = false }) {
   const s = state(), lines = changedLines(s.baseSha, sha), since = s.pushed && s.pushed !== sha ? changedLines(s.pushed, sha) : [];

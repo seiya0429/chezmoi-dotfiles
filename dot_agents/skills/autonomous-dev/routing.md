@@ -1,6 +1,6 @@
 # モデル振り分け
 
-`~/.agents/AGENTS.md` の分冊。子を立てるときに使う（セミナー動画の振り分け表）。
+`~/.agents/AGENTS.md` の分冊。Archon を使わずに子を立てるときに使う（セミナー動画の振り分け表）。Archon の実行で使うモデルは `~/.agents/factory/config.json` で決める。
 
 | 役割 | モデル / 思考量 |
 |---|---|

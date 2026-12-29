@@ -40,11 +40,10 @@ Claude Code / Codex / Devin / Antigravity のグローバル指示は、正本 `
 
 | ソース | 反映先 | 中身 |
 | --- | --- | --- |
-| `dot_agents/AGENTS.md` | `~/.agents/AGENTS.md` | 正本。必須の決まり、実物確認 → 明示 OK → push・PR → CI・Devin Review → full-send 自動マージの流れ、full-send / full-stop の線引き |
-| `dot_agents/rules/manager.md` | `~/.agents/rules/manager.md` | リポジトリ管理役（親）。1 リポジトリ 1 親、`[Draft確認]` の 5 項目、マージ前の仕分け |
+| `dot_agents/AGENTS.md` | `~/.agents/AGENTS.md` | 正本。必須の決まり、設計の OK → Archon が実装から PR・レビュー対応まで → 本人がマージを判断する流れ、Archon を使えないときの進め方 |
+| `dot_agents/rules/manager.md` | `~/.agents/rules/manager.md` | リポジトリ管理役（親）。1 リポジトリ 1 親、Archon の始め方と `[マージ判断]`、Archon を使わないときの `[Draft確認]` とマージ前の仕分け |
 | `dot_agents/rules/reference.md` | `~/.agents/rules/reference.md` | テストの時期、E2E、意思決定の記録（`docs/decisions/`）、会話の圧縮 |
 | `dot_agents/skills/autonomous-dev/routing.md` | `~/.agents/skills/autonomous-dev/routing.md` | 子へのモデル振り分け表 |
-| `dot_agents/bin/executable_send-to-devin-bot` | `~/.agents/bin/send-to-devin-bot` | Software Factory（Devin Bots）の Webhook へ報告を送る |
 | `dot_archon/workflows/` | `~/.archon/workflows/` | Archon の workflow。どのプロジェクトの一覧にも出る |
 | `dot_agents/factory/` | `~/.agents/factory/` | workflow `idea-to-release-v7` が呼ぶプログラム、設定、試験。設計のOKのあと、実装、試験、E2E、PR、レビュー、指摘の修正と会話の解決まで自動で進み、マージできる状態のPRを見せて判断を待つ。自分で進められないときだけ途中で聞く |
 
@@ -67,7 +66,7 @@ Claude Code / Codex / Devin / Antigravity のグローバル指示は、正本 `
   - `guarded`: 変わったら知らせるファイル。`.github/`、`tests/`、`package.json`、`package-lock.json` は必ず入れる
 - 録画用のブラウザ（Playwright）は `~/.cache/factory/browsers` に置く。Git には入れない。試験は `FACTORY_APP=<練習アプリの場所> node --test ~/.agents/factory/test/*.test.mjs`。
 - リンクを実ファイルに置き換えない。直すときは `dot_agents/` の正本か分冊だけを直す。
-- Webhook の URL と secret は `~/.agents/secrets/devin-bot.env` に置き、このリポジトリには入れない（`.gitignore` と `.chezmoiignore` で除外）。
+- API キーなどの秘密は `~/.agents/secrets/` に置き、このリポジトリには入れない（`.gitignore` と `.chezmoiignore` で除外）。
 - 反映の確認: `readlink ~/.claude/CLAUDE.md ~/.codex/AGENTS.md ~/.config/devin/AGENTS.md ~/.gemini/AGENTS.md ~/.gemini/GEMINI.md ~/.gemini/config/AGENTS.md ~/.config/agent-harness/AGENTS.md ~/.config/agent-harness/LOOP.md`
 - このリポジトリ固有の注意（実ホームへの `chezmoi apply` / `chezmoi update` は本人の承認後だけ、など）は、ホームに展開しない `AGENTS.md` に書いています。
 

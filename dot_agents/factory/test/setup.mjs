@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url)); const app = process.env.FACTORY_APP ?? join(here, '../../practice-app');
-const cfg0 = { ...JSON.parse(readFileSync(join(here, '../config.json'), 'utf8')), repo: 'example/practice' };
+const cfg0 = Object.assign({}, ...['../config.json', 'practice.json'].map((f) => JSON.parse(readFileSync(join(here, f), 'utf8'))));
 export const html = readFileSync(join(app, 'public/index.html'), 'utf8'); export const unit = readFileSync(join(app, 'tests/unit/server.test.mjs'), 'utf8');
 
 export function setup(plan) {

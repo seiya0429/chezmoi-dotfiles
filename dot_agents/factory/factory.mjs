@@ -14,7 +14,8 @@ import { userInfo } from 'node:os';
 import { newBox, runBoxed, withRegistry, freePort, askModel, takeOut, plainFiles, readPlain, probeScript, probeProblem } from './box.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
-// config.local.json holds what stays on this Mac, such as the repository. It is not in Git, and only fills in or replaces settings of config.json.
+// config.json holds what is the same for every app. config.local.json holds the app: repo, validate, requiredChecks, notApp and guarded.
+// It stays on this Mac and is not in Git. test/practice.json shows how it looks.
 export function loadConfig(at = here) {
   const json = (f) => JSON.parse(readFileSync(f, 'utf8'));
   if (process.env.FACTORY_CONFIG) return json(process.env.FACTORY_CONFIG);
@@ -39,12 +40,17 @@ const git = (args, o) => run('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'co
 const gh = (args) => { const r = run('gh', args, { ok: false }); if (r.status !== 0) throw new Error(`gh ${args[0]} ${args[1]}: ${String(r.stderr).slice(-300)}`); return r.stdout; };
 
 // ---------- pure rules (unit tested) ----------
+const ALWAYS_GUARDED = ['.github/', 'tests/', 'package.json', 'package-lock.json'];
 export function configProblem(cfg) {
   if (!/^[\w.-]+\/[\w.-]+$/.test(cfg.repo ?? '')) return 'no repository is set';
   if (/^riseltd\//i.test(cfg.repo)) return 'forbidden repository';
   if (!cfg.requiredChecks?.length || !cfg.requiredChecks.every((c) => c?.name?.trim() && c?.app?.trim())) return 'the list of required checks is empty or incomplete';
   if (!cfg.validate?.length) return 'no validation is set';
   if (!testGlobs(cfg).length) return 'the validation names no test files';
+  const paths = (l) => Array.isArray(l) && l.every((p) => typeof p === 'string' && p.trim());
+  if (!paths(cfg.notApp)) return 'notApp must list the files that are not the app (an empty list is fine)';
+  // A change of these files always asks before it is sent. A list that leaves them out would take that question away.
+  if (!paths(cfg.guarded) || !ALWAYS_GUARDED.every((p) => cfg.guarded.includes(p))) return `guarded must list at least ${ALWAYS_GUARDED.join(', ')}`;
   if (!cfg.builder?.vendor || !cfg.reviewer?.vendor || cfg.builder.vendor === cfg.reviewer.vendor) return 'the builder and the reviewer must be models of different companies';
   if (!cfg.builder.model || !cfg.reviewer.model) return 'a model is not named';
   if (!/^[\w.-]+$/.test(cfg.registry ?? '')) return 'no package registry is set';
@@ -247,6 +253,12 @@ export function copyTree(sha, dest) {
 function copyOf(cfg, sha, label) { const box = newBox(cfg, label); copyTree(sha, join(box, 'src')); return box; }
 const drop = (box) => rmSync(box, { recursive: true, force: true });
 
+// npm gives up when a download breaks off in the middle. What it already has stays in the box, so another try only gets the rest.
+// Only a broken connection is tried again: a wrong checksum or a missing package stays an error.
+export async function install(once, tries = 4) {
+  let r; for (let n = 0; n < tries; n++) { r = await once(); if (r.code === 0 || !/npm error code (ECONNRESET|ETIMEDOUT|ERR_SOCKET_TIMEOUT|EIDLETIMEOUT)\b/.test(r.out)) break; log('a download broke off'); }
+  return r;
+}
 async function addDeps(cfg, box) {
   const src = join(box, 'src');
   if (existsSync(join(src, '.npmrc'))) throw new Error('.npmrc is not allowed; it can redirect where packages come from');
@@ -257,7 +269,7 @@ async function addDeps(cfg, box) {
   if (!existsSync(store)) {
     const b = newBox(cfg, 'deps');
     for (const f of ['package.json', 'package-lock.json']) copyFileSync(join(src, f), join(b, 'src', f));
-    const r = await withRegistry(cfg, b, (go) => go(['npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund']));
+    const r = await install(() => withRegistry(cfg, b, (go) => go(['npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund'])));
     if (r.code !== 0) throw new Error(`packages could not be installed: ${r.out.slice(-600)}`);
     mkdirSync(join(b, 'src', 'node_modules'), { recursive: true });
     mkdirSync(dirname(store), { recursive: true });

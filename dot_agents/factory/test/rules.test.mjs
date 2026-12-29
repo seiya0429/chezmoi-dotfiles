@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { configProblem, isRepo, appChanged, guardedFiles, readTap, e2eProblems, judgeChecks, listTests, parseList, loadConfig, auditCause, readingProblem, linesProblem, auditGaps, cameBack, gone, testFileProblems, lockProblem, pastCorrections, reviewVerdict, publicText, heading, firstRunProblem, rewrites, askAnyway, findingGaps, findingText } from '../factory.mjs';
-const shared = JSON.parse(readFileSync(new URL('../config.json', import.meta.url), 'utf8')), cfg = { ...shared, repo: 'example/practice' };
+import { install, configProblem, isRepo, appChanged, guardedFiles, readTap, e2eProblems, judgeChecks, listTests, parseList, loadConfig, auditCause, readingProblem, linesProblem, auditGaps, cameBack, gone, testFileProblems, lockProblem, pastCorrections, reviewVerdict, publicText, heading, firstRunProblem, rewrites, askAnyway, findingGaps, findingText } from '../factory.mjs';
+const [shared, own] = ['../config.json', 'practice.json'].map((f) => JSON.parse(readFileSync(new URL(f, import.meta.url), 'utf8'))), cfg = { ...shared, ...own };
 const run = (o) => ({ id: 1, name: 'validate', app: 'github-actions', status: 'completed', conclusion: 'success', ...o });
 const devin = { reviewed: true, open: [] };
 
@@ -19,7 +19,10 @@ test('settings: the repository comes from the file that stays on this Mac, and w
   try {
     assert.equal(shared.repo, undefined); writeFileSync(join(at, 'config.json'), JSON.stringify(shared));
     assert.match(configProblem(loadConfig(at)), /no repository/);
-    writeFileSync(join(at, 'config.local.json'), '{"repo":"example/practice"}'); assert.deepEqual(loadConfig(at), cfg); assert.equal(configProblem(loadConfig(at)), '');
+    writeFileSync(join(at, 'config.local.json'), JSON.stringify(own)); assert.deepEqual(loadConfig(at), cfg); assert.equal(configProblem(loadConfig(at)), '');
+    // Everything about one app is in the file of this Mac, and none of it can be left out.
+    for (const k of Object.keys(own)) { assert.equal(shared[k], undefined, k); const { [k]: _, ...rest } = own; writeFileSync(join(at, 'config.local.json'), JSON.stringify(rest)); assert.notEqual(configProblem(loadConfig(at)), '', k); }
+    for (const p of ['.github/', 'tests/', 'package.json', 'package-lock.json']) assert.match(configProblem({ ...cfg, guarded: own.guarded.filter((x) => x !== p) }), /guarded must/); assert.match(configProblem({ ...cfg, notApp: 'tests/' }), /notApp/); assert.equal(configProblem({ ...cfg, notApp: [] }), '');
     writeFileSync(join(at, 'config.local.json'), '{"repo":'); assert.throws(() => loadConfig(at), SyntaxError);
   } finally { rmSync(at, { recursive: true }); if (before !== undefined) process.env.FACTORY_CONFIG = before; }
 });
@@ -151,6 +154,11 @@ test('packages come from the one registry with a checksum', () => {
 });
 test('text for GitHub holds no path of this Mac and no address', () => {
   const t = publicText('見て /Users/someone/x.txt と /private/var/tmp/a と who@example.invalid'); assert.doesNotMatch(t, /someone|\/private|example\.invalid/);
+});
+test('packages: a download that broke off is tried again, any other error is not', async () => {
+  const cut = { code: 1, out: 'npm error code ECONNRESET\nnpm error network aborted' }, good = { code: 0, out: '' }, tries = async (...l) => { let n = 0; const r = await install(async () => l[Math.min(n++, l.length - 1)]); return [r.code, n]; };
+  assert.deepEqual(await tries(cut, cut, good), [0, 3]); assert.deepEqual(await tries(cut), [1, 4]);
+  for (const code of ['EINTEGRITY', 'E404']) assert.deepEqual(await tries({ code: 1, out: `npm error code ${code}` }, good), [1, 1], code);
 });
 test('first run: only the words of the one heading may change', () => {
   const file = 'public/index.html', first = { ...cfg, firstRun: { file } }, page = (h, more = '') => `<p>a</p>\n<h1>${h}</h1>\n<p>b</p>${more}`, ok = [`M\t${file}`], on = (after, lines = ok, before = page('ToDo')) => firstRunProblem(lines, file, before, after);

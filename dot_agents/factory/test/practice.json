@@ -1,0 +1,7 @@
+{
+  "repo": "example/practice",
+  "validate": [["node", "--check", "server.mjs"], ["node", "--test", "--test-reporter=tap", "tests/unit/*.test.mjs"]],
+  "notApp": ["tests/", "docs/", ".github/", "README.md"],
+  "guarded": [".github/", "tests/", "scripts/", ".archon/", "package.json", "package-lock.json", ".gitattributes", "e2e.config.ts", "AGENTS.md", "CLAUDE.md"],
+  "requiredChecks": [{ "name": "validate", "app": "github-actions" }]
+}

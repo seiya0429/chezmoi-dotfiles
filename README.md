@@ -59,7 +59,12 @@ Claude Code / Codex / Devin / Antigravity のグローバル指示は、正本 `
 | Antigravity（T3） | `~/.t3/userdata/providers/antigravity/*/config/AGENTS.md` は `~/.codex/AGENTS.md` を指す既存のリンクのまま。`~/.codex/AGENTS.md` が正本へのリンクになるので、たどれば正本に届く。リンクを張るスクリプトは廃止したので、T3 のプロファイルが後から増えたときは手動で `~/.codex/AGENTS.md` へリンクする |
 
 - `~/.archon` で Git に入れるのは `workflows/` だけ。実行記録のデータベースなどは入れない（`.gitignore` と `.chezmoiignore` で除外）。
-- 対象のリポジトリ名は `~/.agents/factory/config.local.json` に `{"repo": "<所有者>/<名前>"}` と書く。Git には入れない。このファイルがないとき、または別のリポジトリで動かしたときは、最初の確認で止まる。
+- どのアプリでも同じ設定（使う AI、直しの上限など）は `dot_agents/factory/config.json.tmpl` に置く。アプリごとの設定は `~/.agents/factory/config.local.json` に書き、Git には入れない。書くのは次の5つで、書き方の見本は `dot_agents/factory/test/practice.json`。1つでも欠けたとき、または別のリポジトリで動かしたときは、最初の確認で止まる。
+  - `repo`: 対象のリポジトリ（`<所有者>/<名前>`）
+  - `validate`: テストの実行方法
+  - `requiredChecks`: GitHub で合格が必須のチェック
+  - `notApp`: アプリ本体ではない場所（なければ `[]`）
+  - `guarded`: 変わったら知らせるファイル。`.github/`、`tests/`、`package.json`、`package-lock.json` は必ず入れる
 - 録画用のブラウザ（Playwright）は `~/.cache/factory/browsers` に置く。Git には入れない。試験は `FACTORY_APP=<練習アプリの場所> node --test ~/.agents/factory/test/*.test.mjs`。
 - リンクを実ファイルに置き換えない。直すときは `dot_agents/` の正本か分冊だけを直す。
 - Webhook の URL と secret は `~/.agents/secrets/devin-bot.env` に置き、このリポジトリには入れない（`.gitignore` と `.chezmoiignore` で除外）。

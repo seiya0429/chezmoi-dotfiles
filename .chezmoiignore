@@ -9,3 +9,7 @@ dot_cursor/skills-cursor
 .config/karabiner/**/*.log
 .agents/secrets
 .agents/secrets/**
+.agents/factory/config.local.json
+.agents/factory/test/.runs
+.archon/*
+!.archon/workflows

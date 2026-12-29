@@ -45,6 +45,8 @@ Claude Code / Codex / Devin / Antigravity のグローバル指示は、正本 `
 | `dot_agents/rules/reference.md` | `~/.agents/rules/reference.md` | テストの時期、E2E、意思決定の記録（`docs/decisions/`）、会話の圧縮 |
 | `dot_agents/skills/autonomous-dev/routing.md` | `~/.agents/skills/autonomous-dev/routing.md` | 子へのモデル振り分け表 |
 | `dot_agents/bin/executable_send-to-devin-bot` | `~/.agents/bin/send-to-devin-bot` | Software Factory（Devin Bots）の Webhook へ報告を送る |
+| `dot_archon/workflows/` | `~/.archon/workflows/` | Archon の workflow。どのプロジェクトの一覧にも出る |
+| `dot_agents/factory/` | `~/.agents/factory/` | workflow `idea-to-release-v7` が呼ぶプログラム、設定、試験。設計のOKのあと、実装、試験、E2E、PR、レビュー、指摘の修正と会話の解決まで自動で進み、マージできる状態のPRを見せて判断を待つ。自分で進められないときだけ途中で聞く |
 
 | ツール | 読み込み方 |
 | --- | --- |
@@ -56,6 +58,14 @@ Claude Code / Codex / Devin / Antigravity のグローバル指示は、正本 `
 | 旧パス（互換） | `dot_config/agent-harness/symlink_AGENTS.md.tmpl` → `~/.config/agent-harness/AGENTS.md`、`dot_config/agent-harness/symlink_LOOP.md.tmpl` → `~/.config/agent-harness/LOOP.md` が `~/.agents/AGENTS.md` へのシンボリックリンク |
 | Antigravity（T3） | `~/.t3/userdata/providers/antigravity/*/config/AGENTS.md` は `~/.codex/AGENTS.md` を指す既存のリンクのまま。`~/.codex/AGENTS.md` が正本へのリンクになるので、たどれば正本に届く。リンクを張るスクリプトは廃止したので、T3 のプロファイルが後から増えたときは手動で `~/.codex/AGENTS.md` へリンクする |
 
+- `~/.archon` で Git に入れるのは `workflows/` だけ。実行記録のデータベースなどは入れない（`.gitignore` と `.chezmoiignore` で除外）。
+- どのアプリでも同じ設定（使う AI、直しの上限など）は `dot_agents/factory/config.json.tmpl` に置く。アプリごとの設定は `~/.agents/factory/config.local.json` に書き、Git には入れない。書くのは次の5つで、書き方の見本は `dot_agents/factory/test/practice.json`。1つでも欠けたとき、または別のリポジトリで動かしたときは、最初の確認で止まる。
+  - `repo`: 対象のリポジトリ（`<所有者>/<名前>`）
+  - `validate`: テストの実行方法
+  - `requiredChecks`: GitHub で合格が必須のチェック
+  - `notApp`: アプリ本体ではない場所（なければ `[]`）
+  - `guarded`: 変わったら知らせるファイル。`.github/`、`tests/`、`package.json`、`package-lock.json` は必ず入れる
+- 録画用のブラウザ（Playwright）は `~/.cache/factory/browsers` に置く。Git には入れない。試験は `FACTORY_APP=<練習アプリの場所> node --test ~/.agents/factory/test/*.test.mjs`。
 - リンクを実ファイルに置き換えない。直すときは `dot_agents/` の正本か分冊だけを直す。
 - Webhook の URL と secret は `~/.agents/secrets/devin-bot.env` に置き、このリポジトリには入れない（`.gitignore` と `.chezmoiignore` で除外）。
 - 反映の確認: `readlink ~/.claude/CLAUDE.md ~/.codex/AGENTS.md ~/.config/devin/AGENTS.md ~/.gemini/AGENTS.md ~/.gemini/GEMINI.md ~/.gemini/config/AGENTS.md ~/.config/agent-harness/AGENTS.md ~/.config/agent-harness/LOOP.md`

@@ -1,0 +1,15 @@
+{
+  "base": "main",
+  "builder": { "vendor": "anthropic", "model": "opus" },
+  "reviewer": { "vendor": "openai", "model": "gpt-6.3-astra" },
+  "readOnlyTools": ["{{ .chezmoi.homeDir }}/.asdf/installs/nodejs/24.24.0"],
+  "browsers": "{{ .chezmoi.homeDir }}/.cache/factory/browsers",
+  "boxRoot": "/private/var/tmp/factory",
+  "registry": "registry.npmjs.org",
+  "author": { "name": "OpenBot factory", "email": "335604065+openbotgit[bot]@users.noreply.github.com" },
+  "devin": { "required": true, "login": "devin-ai-integration[bot]" },
+  "firstRun": false,
+  "maxRounds": 4,
+  "maxAutoFixes": 3,
+  "checksTimeoutSec": 3000
+}

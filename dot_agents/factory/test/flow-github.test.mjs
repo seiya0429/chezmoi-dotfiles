@@ -35,7 +35,7 @@ test('flow on GitHub', opt, async (t) => {
       await Promise.all([{ unreadable: true }, { checks: [['skipped']] }, { checks: [[]] }, { checks: [['success', { name: 'other', conclusion: 'cancelled' }]] }, { reviews: [['DISMISSED']] }].map(async (p) => {
         const f = setup({ build: [title('G')], ...p }); const r = await ready(f); await okay(f, r); const s = await f.ship();
         assert.equal(s.status, 'stopped', JSON.stringify(p)); assert.equal((await f.step('merge')).code, 1); assert.equal(s.round.status, 'again');
-        const w = await make(f, 'stopped'); assert.match(w.why, /GitHubのチェックで止まりました/); assert.equal(w.sha, r.sha); assert.match(w.question, /何も送りません/);
+        const w = await make(f, 'stopped'); assert.match(w.why, /GitHubのチェックで止まりました/); assert.equal(w.sha, r.sha); assert.match(w.question, /この版は送り直しません。.*直した版をもう一度聞かずに送る/);
         const a = await f.answer(w); assert.equal(a.go, 'true'); assert.equal(a.send, 'false'); const log = () => readFileSync(join(f.root, 'gh.log'), 'utf8').split('\n').filter((l) => /^pr (create|edit|merge)/.test(l)).length; const n = log();
         for (const step of ['push', 'pr']) assert.match((await f.step(step)).err, /was not allowed/); assert.equal(log(), n); assert.equal((await f.step('checks')).status, 'stopped');
       }));

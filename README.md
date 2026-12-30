@@ -55,7 +55,6 @@ Claude Code / Codex / Devin / Antigravity のグローバル指示は、正本 `
 | Gemini CLI | `dot_gemini/symlink_GEMINI.md.tmpl` → `~/.gemini/GEMINI.md` が `~/.agents/AGENTS.md` へのシンボリックリンク |
 | Antigravity（グローバルルール） | `dot_gemini/symlink_AGENTS.md.tmpl` → `~/.gemini/AGENTS.md`、`dot_gemini/symlink_GEMINI.md.tmpl` → `~/.gemini/GEMINI.md` が `~/.agents/AGENTS.md` へのシンボリックリンク。`dot_gemini/config/symlink_AGENTS.md.tmpl` → `~/.gemini/config/AGENTS.md` も同じリンク |
 | 旧パス（互換） | `dot_config/agent-harness/symlink_AGENTS.md.tmpl` → `~/.config/agent-harness/AGENTS.md`、`dot_config/agent-harness/symlink_LOOP.md.tmpl` → `~/.config/agent-harness/LOOP.md` が `~/.agents/AGENTS.md` へのシンボリックリンク |
-| Antigravity（T3） | `~/.t3/userdata/providers/antigravity/*/config/AGENTS.md` は `~/.codex/AGENTS.md` を指す既存のリンクのまま。`~/.codex/AGENTS.md` が正本へのリンクになるので、たどれば正本に届く。リンクを張るスクリプトは廃止したので、T3 のプロファイルが後から増えたときは手動で `~/.codex/AGENTS.md` へリンクする |
 
 - `~/.archon` で Git に入れるのは `workflows/` だけ。実行記録のデータベースなどは入れない（`.gitignore` と `.chezmoiignore` で除外）。
 - どのアプリでも同じ設定（使う AI、直しの上限など）は `dot_agents/factory/config.json.tmpl` に置く。アプリごとの設定は `~/.agents/factory/config.local.json` に書き、Git には入れない。書くのは次の5つで、書き方の見本は `dot_agents/factory/test/practice.json`。1つでも欠けたとき、または別のリポジトリで動かしたときは、最初の確認で止まる。

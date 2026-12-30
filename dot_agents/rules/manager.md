@@ -45,6 +45,7 @@
 
 ## Archon を使わないとき
 
+- 子は OpenBot から起動し、結果も OpenBot で受け取る。T3 Code など、ほかの管理アプリに渡さない。
 - 子への依頼文には、やること・触ってよい範囲・止める条件・返す証拠を書く。
 - 振り分けは `~/.agents/skills/autonomous-dev/routing.md` に従う。実際にどこへ振られたかも確かめる。
 

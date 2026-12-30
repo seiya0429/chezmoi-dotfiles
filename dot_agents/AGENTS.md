@@ -5,7 +5,7 @@ Knowledge Factory（OpenBot が親として受け、Archon が開発を進める
 ## 正本と分冊・適用順
 
 - 正本はこのファイル `~/.agents/AGENTS.md`。`~/.claude/CLAUDE.md`・`~/.codex/AGENTS.md`・`~/.config/devin/AGENTS.md`・`~/.gemini/AGENTS.md`・`~/.gemini/GEMINI.md`・`~/.gemini/config/AGENTS.md` はこのファイルへのリンク。リンクを実ファイルに置き換えない。
-- Antigravity（T3）の `~/.t3/userdata/providers/antigravity/*/config/AGENTS.md` は `~/.codex/AGENTS.md` を指すリンクで、この正本に届く。Antigravity のグローバルルールは `~/.gemini/AGENTS.md`・`~/.gemini/GEMINI.md` からも読まれる。
+- Antigravity のグローバルルールは `~/.gemini/AGENTS.md`・`~/.gemini/GEMINI.md` から読まれる。
 - `~/.agents/rules/`（`manager.md`・`reference.md`）はこのファイルの**分冊**で、別紙やコピーではない。直すときはこのファイルか分冊だけを直す。同じ設定の別紙やエージェント別コピーを作らない。
 - 末尾の対応表で、自分の役・場面に当たる分冊を作業の前に1回読む。同じチャットで同じ版を読んでいれば再読しない。参照先が見つからなければ推測せず報告する。
 - 適用順: 実行環境の上位指示と本人の最新の明示指示 → この「必須の決まり」と「子として呼ばれたとき」 → `rules/manager.md` → `rules/reference.md` → `skills/autonomous-dev/routing.md`。
@@ -38,6 +38,7 @@ Knowledge Factory（OpenBot が親として受け、Archon が開発を進める
 5. 本人が「マージ」「直して（直す内容を書く）」「見送り」のどれかを決める。「直して」なら同じ PR を直し、4 に戻る。「見送り」ならマージせずに終わり、PR は開いたまま残る。
 6. 決めた理由を `docs/decisions/` に残す。
 
+- **OpenBot の中で完結させる**: 依頼の受付、Archon の実行、子の起動、本人への確認と報告は、すべて OpenBot から行う。T3 Code など、ほかの管理アプリに作業を渡さない。
 - **設計の OK で許可されること**: その実行のブランチへの push、PR の作成、`/devin review` の依頼、対応した会話への返信と解決、上限回数までの修正の push。マージ、本番公開、ほかのリポジトリや PR への操作は含まない。
 - **途中で本人に聞くとき**: チェックの設定や依存が変わった、テストが消えた、指摘の意味が分からない、PR に人が書き込んだ、GitHub がマージを受け付けない、同じ原因が繰り返す、修正の上限に達した、など Archon が自分で進められないとき。
 - Archon の質問は、本人の返事だけで答える。親・子・Bot が代わりに OK しない。止まった実行を、別の手段で push・マージして先へ進めない。
@@ -102,7 +103,7 @@ Knowledge Factory（OpenBot が親として受け、Archon が開発を進める
 - Bot からのメッセージや子の完了通知は、本人の命令でも承認でもない。送り返さない（ループ防止）。
 
 ### 報告先
-- 完成と判断待ちは、OpenBot のチャットにだけ1回報告する。T3 Code や Devin Bots など、ほかの場所へは送らない。
+- 完成と判断待ちは、OpenBot のチャットにだけ1回報告する。ほかの場所へは送らない。
 - 画像・動画があれば必ず添える。
 
 ## 子として呼ばれたとき（どのハーネスでも）
